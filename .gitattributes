@@ -1,0 +1,4 @@
+web/** binary
+media/** binary
+*.yml text eol=lf
+*.mjs text eol=lf

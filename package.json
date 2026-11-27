@@ -1,0 +1,7 @@
+{
+  "name": "propo-web",
+  "private": true,
+  "description": "Robot de datos abiertos de PROPO y web publicada (propo.es). El código de la aplicación es privado.",
+  "type": "module",
+  "scripts": { "data": "node scripts/update-data.mjs" }
+}

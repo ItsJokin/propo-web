@@ -1,0 +1,424 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>PROPO</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>/* Puerta de acceso: lo único de la web que se publica sin cifrar. */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+@keyframes gate-drift-1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(190px, 150px, 0) scale(1.18); } }
+@keyframes gate-drift-2 { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-230px, 130px, 0) scale(.9); } }
+@keyframes gate-drift-3 { from { transform: translate3d(-130px, 0, 0) scale(1); } to { transform: translate3d(170px, -110px, 0) scale(1.14); } }
+@keyframes gate-pan { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(28px, 28px, 0); } }
+@keyframes gate-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.gate-wait { margin: 0; font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .85); }
+.gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: auto; background: #0B1730; color: #fff; isolation: isolate; color-scheme: dark; }
+.gate-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(120% 90% at 50% 0%, #12306E 0%, #0B1730 60%, #060D1D 100%); }
+.gate-blob { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
+.gate-blob.g1 { width: 760px; height: 760px; left: -220px; top: -260px; background: #1463FF; opacity: .75; animation: gate-drift-1 18s ease-in-out infinite alternate; }
+.gate-blob.g2 { width: 620px; height: 620px; right: -180px; top: 10%; background: #3D7BFF; opacity: .55; animation: gate-drift-2 23s ease-in-out infinite alternate; }
+.gate-blob.g3 { width: 820px; height: 820px; left: 22%; bottom: -480px; background: #0A45C4; opacity: .8; animation: gate-drift-3 27s ease-in-out infinite alternate; }
+.gate-blob.g4 { width: 360px; height: 360px; left: 46%; top: 30%; background: #7AA7FF; opacity: .28; animation: gate-drift-2 15s ease-in-out infinite alternate-reverse; }
+.gate-grid { position: absolute; inset: -40px; background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.4px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 15%, transparent 78%); mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 15%, transparent 78%); animation: gate-pan 30s linear infinite; }
+.gate-tri { position: absolute; fill: #1463FF; opacity: .5; will-change: transform; }
+.gate-tri.t1 { width: 150px; left: 8%; bottom: 14%; animation: gate-float 14s ease-in-out infinite alternate; }
+.gate-tri.t2 { width: 84px; right: 12%; top: 16%; fill: #7AA7FF; opacity: .4; animation: gate-float 11s ease-in-out infinite alternate-reverse; }
+.gate-tri.t3 { width: 46px; right: 22%; bottom: 20%; fill: #fff; opacity: .16; animation: gate-float 9s ease-in-out infinite alternate; }
+@keyframes gate-float { from { transform: translate3d(0, 0, 0) rotate(-8deg); } to { transform: translate3d(34px, -46px, 0) rotate(14deg); } }
+@keyframes gate-shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+.gate-main { width: min(100%, 520px); padding: 40px 20px; display: grid; justify-items: center; text-align: center; animation: gate-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.gate-brand { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+.gate-title { margin: 22px 0 30px; font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -.04em; line-height: 1.08; text-wrap: balance; color: #fff; }
+.gate-card { width: 100%; text-align: left; padding: 24px; border-radius: 20px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(3, 8, 22, .45); }
+.gate-card.is-wrong { animation: gate-shake .4s ease; }
+.gate-label { display: block; font-size: 17px; font-weight: 700; color: #fff; }
+.gate-hint { margin: 6px 0 16px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .78); }
+.gate-row { display: flex; gap: 10px; }
+.gate-input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(6, 13, 29, .5); color: #fff; font: 500 16px 'Inter', system-ui, sans-serif; }
+.gate-input::placeholder { color: rgba(255, 255, 255, .55); }
+.gate-input:focus-visible { outline: 3px solid rgba(122, 167, 255, .7); outline-offset: 1px; border-color: #7AA7FF; }
+.gate-input[aria-invalid="true"] { border-color: #FDA29B; }
+.gate-btn { height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #fff; color: #0B1730; font: 700 16px 'Inter', system-ui, sans-serif; cursor: pointer; transition: transform .12s ease, opacity .12s ease; }
+.gate-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.gate-btn:disabled { opacity: .55; cursor: default; }
+.gate-btn:focus-visible, .gate-video:focus-visible, .gate-close:focus-visible { outline: 3px solid rgba(122, 167, 255, .8); outline-offset: 2px; }
+.gate-msg { min-height: 20px; margin: 10px 0 0; font-size: 14px; color: #FECDCA; }
+.gate-video { margin-top: 20px; display: flex; align-items: center; gap: 14px; padding: 10px 20px 10px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .06); color: #fff; text-align: left; cursor: pointer; font: inherit; transition: background .15s ease; }
+.gate-video:hover { background: rgba(255, 255, 255, .14); }
+.gate-video b { display: block; font-size: 15px; font-weight: 700; }
+.gate-video small { display: block; font-size: 13px; color: rgba(255, 255, 255, .72); }
+.gate-play { flex: none; width: 42px; height: 42px; border-radius: 50%; background: #1463FF; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(20, 99, 255, .28); }
+.gate-modal { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgba(3, 8, 22, .82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.gate-player { position: relative; width: min(100%, 1100px); }
+.gate-player video { display: block; width: 100%; max-height: 82vh; border-radius: 14px; background: #000; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.gate-close { position: absolute; right: 0; top: -46px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+@media (max-width: 480px) { .gate-row { flex-direction: column; } .gate-btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .gate-blob, .gate-grid, .gate-tri, .gate-main, .gate-card.is-wrong { animation: none; } }
+/* Lista de espera */
+.gate-wl { margin-top: 14px; }
+.gate-sub { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; color: #fff; }
+.gate-sub span { font-weight: 400; color: rgba(255, 255, 255, .7); }
+.gate-select { width: 100%; -webkit-appearance: none; appearance: none; padding-right: 42px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; cursor: pointer; }
+.gate-select option { color: #0B1730; background: #fff; }
+.gate-honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.gate-done { display: flex; align-items: center; gap: 16px; }
+.gate-done b { display: block; font-size: 17px; }
+.gate-done p { margin: 4px 0 0; font-size: 14px; color: rgba(255, 255, 255, .78); }
+.gate-check { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #12B76A; color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 7px rgba(18, 183, 106, .22); }
+.gate { place-items: start center; }
+.gate-main { margin-block: auto; }
+.gate-wait { margin-block: auto; }
+/* Acceso privado: un candado discreto en la esquina */
+.gate-soon { margin: -14px 0 6px; font-size: 17px; color: rgba(255, 255, 255, .78); }
+.gate-corner { position: fixed; right: 18px; bottom: 18px; z-index: 2; display: grid; justify-items: end; gap: 10px; }
+.gate-lock { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .05); color: rgba(255, 255, 255, .45); display: grid; place-items: center; cursor: pointer; transition: color .15s ease, background .15s ease, border-color .15s ease; }
+.gate-lock:hover, .gate-lock[aria-expanded="true"] { color: #fff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .34); }
+.gate-lock:focus-visible { outline: 3px solid rgba(122, 167, 255, .8); outline-offset: 2px; }
+.gate-pop { width: min(340px, calc(100vw - 36px)); padding: 18px; animation: gate-in .22s ease both; }
+.gate-pop .gate-label { margin-bottom: 12px; font-size: 15px; }
+.gate-pop .gate-msg { min-height: 0; }
+.gate-pop .gate-msg:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .gate-pop { animation: none; } }
+.gate-other { width: 100%; margin-top: 10px; }
+.gate-video { font-family: 'Inter', system-ui, sans-serif; }
+.gate-wl .gate-msg:empty { display: none; }
+
+/* Móvil: fondo más sereno, casillas a su tamaño y todo a una columna */
+@media (max-width: 600px) {
+  .gate-bg { background: radial-gradient(140% 70% at 50% 0%, #143A8C 0%, #0B1730 62%, #060D1D 100%); }
+  .gate-blob { filter: blur(70px); }
+  .gate-blob.g1 { width: 380px; height: 380px; left: -170px; top: -170px; opacity: .6; }
+  .gate-blob.g2 { width: 300px; height: 300px; right: -160px; top: 32%; opacity: .34; }
+  .gate-blob.g3 { width: 420px; height: 420px; left: 5%; bottom: -300px; opacity: .55; }
+  .gate-blob.g4 { display: none; }
+  .gate-tri { opacity: .18; }
+  .gate-tri.t1 { width: 70px; left: -14px; bottom: 9%; }
+  .gate-tri.t2 { width: 46px; right: 5%; top: 6%; opacity: .2; }
+  .gate-tri.t3 { display: none; }
+  .gate-main { padding: 44px 20px 92px; }
+  .gate-brand { font-size: 28px; gap: 10px; }
+  .gate-brand svg { width: 38px; height: 38px; }
+  .gate-title { margin: 18px 0 26px; font-size: 31px; }
+  .gate-soon { margin: -12px 0 4px; font-size: 16px; text-wrap: balance; }
+  .gate-card { padding: 20px 18px; border-radius: 18px; }
+  .gate-row { flex-direction: column; gap: 10px; }
+  .gate-input, .gate-btn { flex: none; width: 100%; height: 50px; }
+  .gate-video { margin-top: 16px; }
+  .gate-corner { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Cuenta atrás hasta el lanzamiento (15 de enero de 2027) */
+@keyframes gate-tick { 0% { transform: translateY(-38%); opacity: 0; } 60% { transform: translateY(4%); opacity: 1; } 100% { transform: none; } }
+@keyframes gate-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(122, 167, 255, .7); } 70% { box-shadow: 0 0 0 9px rgba(122, 167, 255, 0); } }
+.gate-cd { width: 100%; margin: -8px 0 6px; }
+.gate-cd-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 7px 14px; border-radius: 999px; background: rgba(20, 99, 255, .22); border: 1px solid rgba(122, 167, 255, .45); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #CFE0FF; }
+.gate-cd-kicker i { width: 8px; height: 8px; border-radius: 50%; background: #7AA7FF; animation: gate-pulse 1.6s ease-out infinite; }
+.gate-cd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.gate-cd-box { padding: 16px 6px 12px; border-radius: 18px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 18px 44px rgba(3, 8, 22, .4); overflow: hidden; }
+.gate-cd-box b { display: block; font-size: clamp(34px, 8vw, 52px); font-weight: 800; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+.gate-cd-box b.is-tick { animation: gate-tick .45s cubic-bezier(.2, .8, .2, 1); }
+.gate-cd-box span { display: block; margin-top: 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.gate-cd-line { margin: 16px 0 6px; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, .82); text-wrap: balance; }
+.gate-cd.is-live .gate-cd-grid { display: none; }
+@media (max-width: 600px) { .gate-cd-grid { gap: 7px; } .gate-cd-box { padding: 13px 4px 10px; border-radius: 14px; } .gate-cd-box span { font-size: 10px; } .gate-cd-line { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .gate-cd-box b.is-tick, .gate-cd-kicker i { animation: none; } }
+</style>
+<div class="gate" id="gate">
+  <div class="gate-bg" aria-hidden="true">
+    <i class="gate-blob g1"></i><i class="gate-blob g2"></i><i class="gate-blob g3"></i><i class="gate-blob g4"></i>
+    <i class="gate-grid"></i>
+    <svg class="gate-tri t1" viewBox="0 0 10 10"><path d="M0 0h10L0 10z"/></svg>
+    <svg class="gate-tri t2" viewBox="0 0 10 10"><path d="M0 0h10L0 10z"/></svg>
+    <svg class="gate-tri t3" viewBox="0 0 10 10"><path d="M0 0h10L0 10z"/></svg>
+  </div>
+
+  <main class="gate-main" id="gate-main" hidden>
+    <div class="gate-brand">
+      <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><path fill-rule="evenodd" fill="#0B1730" d="M9 7.5h8.2a6.3 6.3 0 0 1 0 12.6H13.6V25H9zM13.6 11.4v4.8h3.4a2.4 2.4 0 0 0 0-4.8z"/><path fill="#1463FF" d="M13.6 16.2h3.9l-3.9 3.9z"/></svg>
+      <span>PROPO</span>
+    </div>
+    <h1 class="gate-title">Las licitaciones,<br>como deberían ser.</h1>
+
+    <section class="gate-cd" id="gate-cd" aria-label="Cuenta atrás para el lanzamiento de PROPO">
+      <p class="gate-cd-kicker"><i aria-hidden="true"></i>Lanzamiento · 15 de enero de 2027</p>
+      <div class="gate-cd-grid" role="timer" aria-live="off">
+        <div class="gate-cd-box"><b id="cd-d">--</b><span>días</span></div>
+        <div class="gate-cd-box"><b id="cd-h">--</b><span>horas</span></div>
+        <div class="gate-cd-box"><b id="cd-m">--</b><span>minutos</span></div>
+        <div class="gate-cd-box"><b id="cd-s">--</b><span>segundos</span></div>
+      </div>
+      <p class="gate-cd-line" id="cd-line">Encuentra, prepara y presenta licitaciones sin perder semanas en papeles.</p>
+    </section>
+
+    <form class="gate-card gate-wl" id="wl-form" hidden novalidate>
+      <label class="gate-label" for="wl-email">Entra antes que nadie</label>
+      <p class="gate-hint">Las primeras empresas de la lista tendrán acceso anticipado y prepararán su primera licitación con nosotros. Solo te escribiremos para eso.</p>
+      <div class="gate-row">
+        <input id="wl-email" class="gate-input" type="email" name="email" autocomplete="email" inputmode="email" placeholder="tu@empresa.com" aria-describedby="wl-msg" required>
+        <button class="gate-btn" id="wl-btn" type="submit">Quiero entrar</button>
+      </div>
+      <label class="gate-sub" for="wl-sector">¿A qué se dedica tu empresa? <span>(opcional)</span></label>
+      <select id="wl-sector" class="gate-input gate-select" name="sector">
+        <option value="">Elige un sector</option>
+        <option>Administración y gestoría</option>
+        <option>Agricultura, ganadería y pesca</option>
+        <option>Alimentación y bebidas</option>
+        <option>Arquitectura y urbanismo</option>
+        <option>Artes gráficas e imprenta</option>
+        <option>Catering y restauración</option>
+        <option>Comunicación, publicidad y marketing</option>
+        <option>Construcción y obras</option>
+        <option>Consultoría</option>
+        <option>Cultura, ocio y deporte</option>
+        <option>Educación y formación</option>
+        <option>Energía e instalaciones eléctricas</option>
+        <option>Eventos y congresos</option>
+        <option>Farmacia y productos sanitarios</option>
+        <option>Ingeniería</option>
+        <option>Jardinería y zonas verdes</option>
+        <option>Laboratorio e investigación</option>
+        <option>Limpieza</option>
+        <option>Mantenimiento de edificios e instalaciones</option>
+        <option>Mobiliario y equipamiento</option>
+        <option>Material de oficina y papelería</option>
+        <option>Medio ambiente y gestión de residuos</option>
+        <option>Sanidad y material médico</option>
+        <option>Seguridad y vigilancia</option>
+        <option>Seguros y servicios financieros</option>
+        <option>Servicios jurídicos</option>
+        <option>Servicios sociales y atención a personas</option>
+        <option>Suministros industriales</option>
+        <option>Tecnología e informática</option>
+        <option>Telecomunicaciones</option>
+        <option>Textil, vestuario y uniformes</option>
+        <option>Traducción e interpretación</option>
+        <option>Transporte y logística</option>
+        <option>Turismo y viajes</option>
+        <option>Vehículos y maquinaria</option>
+        <option value="Otro">Otro (escríbelo)</option>
+      </select>
+      <input id="wl-other" class="gate-input gate-other" type="text" name="sector_otro" maxlength="80" placeholder="Escribe a qué se dedica tu empresa" aria-label="Sector de tu empresa" hidden>
+      <input type="text" name="_honey" id="wl-honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="gate-honey">
+      <p class="gate-msg" id="wl-msg" role="status"></p>
+    </form>
+    <div class="gate-card gate-wl gate-done" id="wl-done" hidden>
+      <span class="gate-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <div><b>Apuntado. Gracias.</b><p>Te escribiremos en cuanto PROPO abra sus puertas.</p></div>
+    </div>
+
+    <button class="gate-video" id="gate-video" type="button">
+      <span class="gate-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span>
+      <span><b>Ver qué es PROPO</b><small>Vídeo de 1 minuto, con sonido</small></span>
+    </button>
+  </main>
+  <p class="gate-wait" id="gate-wait" hidden>Abriendo PROPO…</p>
+
+  <div class="gate-corner" id="gate-corner" hidden>
+    <form class="gate-card gate-pop" id="gate-form" hidden>
+      <label class="gate-label" for="gate-pw">Acceso privado</label>
+      <div class="gate-row">
+        <input id="gate-pw" class="gate-input" type="password" autocomplete="current-password" placeholder="Contraseña" aria-describedby="gate-msg">
+        <button class="gate-btn" id="gate-btn" type="submit" disabled>Entrar</button>
+      </div>
+      <p class="gate-msg" id="gate-msg" role="alert"></p>
+    </form>
+    <button class="gate-lock" id="gate-lock" type="button" aria-label="Acceso privado" aria-expanded="false" aria-controls="gate-form" title="Acceso privado">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 10.5V8a5 5 0 0 1 10 0v2.5M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5V12a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
+    </button>
+  </div>
+
+  <div class="gate-modal" id="gate-modal" role="dialog" aria-modal="true" aria-label="Vídeo de PROPO" hidden>
+    <div class="gate-player">
+      <button class="gate-close" id="gate-close" type="button" aria-label="Cerrar el vídeo">×</button>
+      <video id="gate-player" controls playsinline preload="none"></video>
+    </div>
+  </div>
+</div>
+
+<script>// Puerta de acceso de PROPO. La web publicada va cifrada (dist/app.enc); esta página es lo único legible sin contraseña.
+//   contraseña → PBKDF2 → abre la clave privada (gate.json) → abre la clave de esta compilación → descifra la web.
+// Sin la contraseña no hay nada que saltarse: el contenido no está en el navegador hasta que se descifra.
+// El marcador de configuración lo sustituye build.mjs por { salt, iterations, iv, privateKey, contentKey, app, video }.
+(async function () {
+  const CFG = {"salt":"7dJ4HDoT0LNdfZAbhHnu5g==","iterations":600000,"iv":"vJSVLA53vx7LAAk6","privateKey":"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","contentKey":"HfOCzos2+jqNLOXInKXPyH7vOyoDiOM+Jpz+wJ+0+G2RMi5yyz7M3Zy2M9bxKSEkdwe7LVc0ZJIgL56iTybEcv/cld6rew8roHOWhhcteUgro2kz+ccsWnshgebdTHRvumrwAwXeCPKANsuvdmUcOM/boYPNQVTdJNobAWipewCNLb6mFuu+DE4SB4VmUWcqbra3/JXOSnVe5ZFgAde++PvmUrVXerxl4Og0crBgp8yb+OCIFnwRV9LBvGIuP62DOfxN7Ke9sriCJ6RCPInWfesv+CFE5XLNC/BPaOs6uEHK8OwxH7k33F4iL4dJHzWEnU3c3mKba638ozqWW3UTJaPvW4LjSSAC/WuS08POTGmyrrPV5usqKylPTlUaMpHMDEkmKOM5Fbai6mwAw2PvbgpVACUU70xJLYCWXEsDRU96uAyDdeHRZn7wsCqNy5p1wOG/FV4OLpAPtP6JNkx2JPYq9OoAl7+cmKPmKBr7d9HFvZ81zksqrcy/mgcKH/ny","app":"app.enc?v=pXrgtgdYxjnA","video":"media/anuncio-propo.mp4","waitlist":"https://formsubmit.co/ajax/425c43fd10ad019d95c18d703d32ca8e"};
+  const STORE = 'propo.gate';
+  const $ = (id) => document.getElementById(id);
+  const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const text = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const subtle = crypto.subtle;
+
+  async function derive(password) {
+    const base = await subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(CFG.salt), iterations: CFG.iterations }, base, 256));
+  }
+
+  /** Descifra la web con la clave derivada de la contraseña. Lanza 'wrong' si la clave no abre el candado y 'stale' si
+   *  esta portada es de una publicación anterior (cada publicación cifra el contenido con una clave nueva). */
+  async function unlock(keyBytes) {
+    let priv;
+    try {
+      const k = await subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+      const pkcs8 = await subtle.decrypt({ name: 'AES-GCM', iv: bytes(CFG.iv) }, k, bytes(CFG.privateKey));
+      priv = await subtle.importKey('pkcs8', pkcs8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+    } catch { throw new Error('wrong'); }
+    const content = await subtle.importKey('raw', await subtle.decrypt({ name: 'RSA-OAEP' }, priv, bytes(CFG.contentKey)), 'AES-GCM', false, ['decrypt']);
+    let res;
+    try { res = await fetch(CFG.app, { cache: 'no-cache' }); } catch { throw new Error('net'); }
+    if (!res.ok) throw new Error(res.status === 404 ? 'stale' : 'net');
+    const blob = new Uint8Array(await res.arrayBuffer());
+    let plain;
+    try { plain = await subtle.decrypt({ name: 'AES-GCM', iv: blob.subarray(0, 12) }, content, blob.subarray(12)); } catch { throw new Error('stale'); }
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  /** Vuelve a pedir la portada saltándose la caché. Solo una vez por pestaña, para no entrar en bucle. */
+  const RETRY = 'propo.gate.retry';
+  function refresh() {
+    try { if (sessionStorage.getItem(RETRY)) return false; sessionStorage.setItem(RETRY, '1'); } catch { return false; }
+    location.replace(location.pathname + '?r=' + Date.now() + location.hash);
+    return true;
+  }
+
+  function start(app) {
+    try { sessionStorage.removeItem(RETRY); } catch { /* nada */ }
+    $('gate').remove();
+    const style = document.createElement('style'); style.textContent = app.css; document.head.appendChild(style);
+    const root = document.createElement('div'); root.id = 'root'; document.body.appendChild(root);
+    const script = document.createElement('script'); script.type = 'module'; script.textContent = app.js; document.body.appendChild(script);
+  }
+
+  const main = $('gate-main'), wait = $('gate-wait'), form = $('gate-form'), input = $('gate-pw'), btn = $('gate-btn'), msg = $('gate-msg');
+  const corner = $('gate-corner'), lock = $('gate-lock');
+  const show = (asking) => { main.hidden = !asking; corner.hidden = !asking; wait.hidden = asking; };
+  // La contraseña vive tras el candado de la esquina.
+  const pop = (open) => { form.hidden = !open; lock.setAttribute('aria-expanded', String(open)); if (open) input.focus(); };
+  lock.addEventListener('click', () => pop(form.hidden));
+  document.addEventListener('click', (e) => { if (!form.hidden && !corner.contains(e.target)) pop(false); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !form.hidden) { pop(false); lock.focus(); } });
+
+  // Este navegador ya entró antes: se abre solo.
+  let saved = null;
+  try { saved = localStorage.getItem(STORE); } catch { /* sin almacenamiento */ }
+  if (saved) {
+    show(false);
+    try { return start(await unlock(bytes(saved))); }
+    catch (e) {
+      if (e.message === 'wrong') { try { localStorage.removeItem(STORE); } catch { /* nada */ } }
+      else if (e.message === 'stale' && refresh()) return;
+    }
+  }
+  show(true);
+
+  input.addEventListener('input', () => { btn.disabled = !input.value; if (input.value) { msg.textContent = ''; input.removeAttribute('aria-invalid'); } });
+  form.addEventListener('animationend', (e) => { if (e.target === form) form.classList.remove('is-wrong'); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.value || btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'Comprobando…'; msg.textContent = '';
+    let key = null;
+    try {
+      key = await derive(input.value);
+      const app = await unlock(key);
+      try { localStorage.setItem(STORE, text(key)); } catch { /* se pedirá de nuevo */ }
+      start(app);
+    } catch (err) {
+      if (err.message === 'stale' && key) {            // contraseña correcta, portada antigua: se guarda la clave y se recarga
+        try { localStorage.setItem(STORE, text(key)); } catch { /* nada */ }
+        if (refresh()) { btn.textContent = 'Abriendo…'; return; }
+      }
+      btn.textContent = 'Entrar';
+      if (err.message === 'wrong') {
+        msg.textContent = 'Esa contraseña no es correcta. Inténtalo de nuevo.';
+        input.value = ''; input.setAttribute('aria-invalid', 'true'); form.classList.add('is-wrong'); input.focus();
+      } else {
+        msg.textContent = err.message === 'stale' ? 'Hay una versión nueva de PROPO. Recarga la página (Ctrl+F5) y vuelve a entrar.' : 'No se ha podido cargar PROPO. Comprueba la conexión e inténtalo de nuevo.';
+        btn.disabled = false;
+      }
+    }
+  });
+
+  // Lista de espera: «Avísame cuando abra». El destino lo pone build.mjs (waitlist.json); sin él, el formulario no se enseña.
+  const wl = $('wl-form'), wlDone = $('wl-done'), wlMsg = $('wl-msg'), wlBtn = $('wl-btn'), wlEmail = $('wl-email');
+  const WL_STORE = 'propo.waitlist';
+  if (CFG.waitlist) {
+    let joined = false;
+    try { joined = localStorage.getItem(WL_STORE) === '1'; } catch { /* sin almacenamiento */ }
+    wl.hidden = joined; wlDone.hidden = !joined;
+    const wlSector = $('wl-sector'), wlOther = $('wl-other');
+    wlSector.addEventListener('change', () => { wlOther.hidden = wlSector.value !== 'Otro'; if (!wlOther.hidden) wlOther.focus(); });
+    const sector = () => (wlSector.value === 'Otro' ? (wlOther.value.trim() ? 'Otro: ' + wlOther.value.trim() : 'Otro') : wlSector.value || 'Sin indicar');
+    wl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = wlEmail.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        wlMsg.textContent = 'Escribe un correo válido, por ejemplo tu@empresa.com.'; wlEmail.setAttribute('aria-invalid', 'true'); wlEmail.focus(); return;
+      }
+      wlEmail.removeAttribute('aria-invalid'); wlMsg.textContent = ''; wlBtn.disabled = true; wlBtn.textContent = 'Enviando…';
+      const done = () => { wl.hidden = true; wlDone.hidden = false; };
+      const soon = setTimeout(done, 2500);       // el servicio puede tardar; no se hace esperar a nadie mirando un botón
+      try {
+        const res = await fetch(CFG.waitlist, {
+          method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ Correo: email, Sector: sector(), _honey: $('wl-honey').value, _subject: 'PROPO · nueva alta en la lista de espera', _template: 'table', _captcha: 'false' }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || String(out.success) !== 'true') throw new Error('send');
+        clearTimeout(soon); done();
+        try { localStorage.setItem(WL_STORE, '1'); } catch { /* nada */ }
+      } catch {
+        clearTimeout(soon); wlDone.hidden = true; wl.hidden = false;
+        wlMsg.textContent = 'No se ha podido enviar. Tu correo sigue en la casilla: inténtalo de nuevo en un momento.';
+        wlBtn.disabled = false; wlBtn.textContent = 'Avísame';
+      }
+    });
+  }
+
+  // Vídeo de presentación.
+  const modal = $('gate-modal'), player = $('gate-player');
+  const close = () => { player.pause(); modal.hidden = true; };
+  $('gate-video').addEventListener('click', () => { if (!player.src) player.src = CFG.video; modal.hidden = false; player.play().catch(() => { /* el navegador pide un clic */ }); });
+  $('gate-close').addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
+  // Los enlaces de los correos llegan con #video: se abre el vídeo directamente.
+  const fromMail = () => { if (/^#video/.test(location.hash) && modal.hidden) $('gate-video').click(); };
+  fromMail();
+  window.addEventListener('hashchange', fromMail);
+  window.addEventListener('load', fromMail);
+})();
+
+// Cuenta atrás hasta el lanzamiento: 15 de enero de 2027, 9:00 (hora de Madrid).
+(function () {
+  const LAUNCH = Date.parse('2027-01-15T09:00:00+01:00');
+  const el = (id) => document.getElementById(id);
+  const box = el('gate-cd');
+  if (!box) return;
+  const cells = { d: el('cd-d'), h: el('cd-h'), m: el('cd-m'), s: el('cd-s') };
+  const pad = (n) => String(n).padStart(2, '0');
+  const set = (cell, v) => {
+    if (cell.textContent === v) return;
+    cell.textContent = v;
+    cell.classList.remove('is-tick'); void cell.offsetWidth; cell.classList.add('is-tick');
+  };
+  let timer;
+  function draw() {
+    let left = Math.max(0, LAUNCH - Date.now());
+    if (left <= 0) {
+      box.classList.add('is-live');
+      el('cd-line').textContent = 'PROPO ya está aquí. Encuentra, prepara y presenta tu próxima licitación.';
+      clearInterval(timer);
+      return;
+    }
+    const d = Math.floor(left / 864e5); left -= d * 864e5;
+    const h = Math.floor(left / 36e5); left -= h * 36e5;
+    const m = Math.floor(left / 6e4); left -= m * 6e4;
+    set(cells.d, String(d)); set(cells.h, pad(h)); set(cells.m, pad(m)); set(cells.s, pad(Math.floor(left / 1e3)));
+  }
+  draw();
+  timer = setInterval(draw, 1000);
+})();
+</script>
+</body></html>
