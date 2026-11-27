@@ -6,7 +6,7 @@ name: PROPO · datos y web
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3-59/10 * * * *'   # minutos 3, 13, 23… (evita la hora en punto, cuando GitHub va más cargado)
   push:
     branches: [main]
   workflow_dispatch:
