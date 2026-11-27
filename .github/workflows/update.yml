@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 45
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -86,10 +86,23 @@ jobs:
         if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}   # un nombre por intento: al relanzar no choca con el anterior
           retention-days: 1
+      # GitHub a veces tarda unos segundos en «ver» el paquete recién subido: si falla, se espera y se reintenta.
       - id: deploy
         if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Esperar antes de reintentar la publicación
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       # GitHub desactiva las tareas programadas tras 60 días sin actividad en un repositorio público.
       # Un commit mensual en la rama «heartbeat» lo evita.
