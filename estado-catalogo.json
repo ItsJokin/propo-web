@@ -28,6 +28,20 @@
    "errors": [
     "p: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-xNWTs6/m.zip https://c"
    ]
+  },
+  "2026-11": {
+   "ok": true,
+   "at": "2026-12-01T01:58:55.707Z",
+   "entries": 80824,
+   "records": 30491,
+   "evalDocs": 44922,
+   "geoRejected": 10,
+   "byScope": {
+    "es": 22176,
+    "es_sin_pais": 8315
+   },
+   "files": 166,
+   "errors": []
   }
  }
 }
