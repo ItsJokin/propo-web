@@ -31,16 +31,16 @@
   },
   "2026-11": {
    "ok": true,
-   "at": "2026-12-01T01:58:55.707Z",
-   "entries": 80824,
-   "records": 30491,
-   "evalDocs": 44922,
+   "at": "2026-12-02T02:16:52.156Z",
+   "entries": 84799,
+   "records": 31961,
+   "evalDocs": 46934,
    "geoRejected": 10,
    "byScope": {
-    "es": 22176,
-    "es_sin_pais": 8315
+    "es": 23249,
+    "es_sin_pais": 8712
    },
-   "files": 166,
+   "files": 174,
    "errors": []
   }
  }

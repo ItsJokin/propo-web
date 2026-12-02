@@ -1,23 +1,23 @@
 # Base de conocimiento de PROPO — estado
 
-Generado: 2026-12-01T02:43:59.453Z
+Generado: 2026-12-02T03:01:55.291Z
 
 | Fase | Cifra |
 |---|---|
 | Meses del catálogo | 2026-09, 2026-10, 2026-11 |
-| Expedientes adjudicados únicos | 69545 |
-| Lotes adjudicados | 109176 |
-| Documentos de evaluación detectados | 90649 (acta_adjudicacion: 38642 · acta_mesa: 31749 · informe_valoracion_libre: 13600 · informe_valoracion: 4440 · informe_anormalidad: 2218) |
-| Textos | ok: 13115 · formato: 3600 · scan: 631 · error: 350 · dup: 62 |
+| Expedientes adjudicados únicos | 70930 |
+| Lotes adjudicados | 110964 |
+| Documentos de evaluación detectados | 92573 (acta_adjudicacion: 39517 · acta_mesa: 32335 · informe_valoracion_libre: 13898 · informe_valoracion: 4532 · informe_anormalidad: 2291) |
+| Textos | ok: 13115 · formato: 4524 · scan: 631 · error: 350 · dup: 62 |
 | Extracción con IA | ok: 292 · error: 161 · no_valoracion: 10 |
 | Lecciones publicadas | 946 en 37 sectores CPV |
 
-Clases (A oferta ganadora accesible · B puntuaciones extraídas · C informe o acta sin extraer · D información parcial · F sin resultado): D: 50130 · C: 19149 · B: 266
+Clases (A oferta ganadora accesible · B puntuaciones extraídas · C informe o acta sin extraer · D información parcial · F sin resultado): D: 51134 · C: 19530 · B: 266
 
-Ámbito (filtro geográfico): es: 45951 · es_sin_pais: 23594
+Ámbito (filtro geográfico): es: 46984 · es_sin_pais: 23946
 
-Por división CPV: 45: 11772 · 33: 5268 · 79: 4974 · 71: 4235 · 50: 4122 · 72: 3084 · 92: 2809 · 80: 2601 · 34: 2506 · 85: 2288 · 90: 2234 · 30: 1930 · 60: 1751 · 48: 1746 · 39: 1716 · 44: 1663 · 09: 1203 · 66: 1051 · 55: 1040 · 31: 1008 · 42: 891 · 32: 796 · 03: 786 · 98: 729 · 38: 701 · 15: 685 · 35: 679 · 77: 623 · 18: 575 · 64: 514 · 22: 508 · 63: 475 · 37: 384 · 24: 370 · 70: 294 · 14: 283 · 51: 225 · 43: 211 · 73: 180 · 75: 179 · xx: 177 · 16: 105 · 19: 80 · 65: 69 · 41: 22 · 76: 3
+Por división CPV: 45: 11965 · 33: 5435 · 79: 5075 · 71: 4316 · 50: 4205 · 72: 3133 · 92: 2853 · 80: 2618 · 34: 2552 · 85: 2331 · 90: 2276 · 30: 1970 · 48: 1781 · 60: 1765 · 39: 1763 · 44: 1697 · 09: 1241 · 66: 1073 · 55: 1054 · 31: 1036 · 42: 913 · 03: 834 · 32: 808 · 98: 745 · 38: 715 · 35: 697 · 15: 696 · 77: 631 · 18: 591 · 22: 525 · 64: 519 · 63: 484 · 37: 391 · 24: 379 · 70: 296 · 14: 285 · 51: 228 · 43: 218 · 75: 186 · 73: 181 · xx: 179 · 16: 109 · 19: 82 · 65: 71 · 41: 24 · 76: 4
 
-Por región NUTS2: ES61: 13261 · ES30: 11780 · ES51: 10251 · ES52: 5507 · ES21: 4409 · ES70: 3338 · ES41: 3298 · ES11: 2801 · ES42: 2109 · ES: 1856 · ES24: 1720 · ES53: 1650 · ES43: 1544 · ES62: 1261 · ES12: 1246 · ES13: 894 · ES22: 821 · ES23: 520 · ES64: 279 · ES63: 231 · ESZZ: 217 · ES1: 172 · sin: 159 · ES3: 106 · ES7: 47 · ES4: 15 · ES5: 7 · ES6: 6 · ES2: 4 · ESZ: 4 · BE10: 3 · UA63: 2 · PTZZ: 2 · RS1: 1 · BE1: 1 · DE30: 1 · PL: 1 · SK01: 1 · TRZZ: 1 · MKZZ: 1 · SK: 1 · DE12: 1 · ITZZ: 1 · NOZZ: 1 · PT: 1 · RS: 1 · LT01: 1 · HR06: 1 · EL30: 1 · DEA1: 1 · CZZZ: 1 · CY00: 1 · LV00: 1 · ITI4: 1 · TR51: 1 · IS00: 1 · FR: 1 · DE25: 1
+Por región NUTS2: ES61: 13510 · ES30: 12051 · ES51: 10458 · ES52: 5610 · ES21: 4468 · ES70: 3455 · ES41: 3360 · ES11: 2855 · ES42: 2137 · ES: 1894 · ES24: 1758 · ES53: 1669 · ES43: 1569 · ES62: 1283 · ES12: 1273 · ES13: 911 · ES22: 824 · ES23: 532 · ES64: 287 · ES63: 242 · ESZZ: 221 · ES1: 178 · sin: 160 · ES3: 110 · ES7: 47 · ES4: 15 · ES5: 7 · ES6: 6 · ES2: 4 · ESZ: 4 · BE10: 3 · UA63: 2 · PTZZ: 2 · RS1: 1 · BE1: 1 · DE30: 1 · PL: 1 · SK01: 1 · TRZZ: 1 · MKZZ: 1 · SK: 1 · DE12: 1 · ITZZ: 1 · NOZZ: 1 · PT: 1 · RS: 1 · LT01: 1 · HR06: 1 · EL30: 1 · DEA1: 1 · CZZZ: 1 · CY00: 1 · LV00: 1 · ITI4: 1 · TR51: 1 · IS00: 1 · FR: 1 · DE25: 1
 
 Notas: no se guardan los PDF, solo su texto y huella SHA-256 (se pueden volver a descargar de la URL oficial). Las ofertas técnicas de los licitadores no se publican en la Plataforma: la clase A queda vacía salvo que se obtengan por solicitud de acceso, que exige autorización expresa.
