@@ -60,6 +60,14 @@ jobs:
         env:
           DATA_DIR: data
 
+      # Páginas públicas para buscadores (propo.es/licitaciones/…): se rehacen con los datos de esta ejecución.
+      # Deja en data/_seo_archivo.json las licitaciones ya cerradas para que su ficha siga publicada unas semanas.
+      - name: Generar páginas de licitaciones
+        id: seo
+        if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
+        continue-on-error: true   # si fallan, la web y los datos se publican igual
+        run: python3 scripts/seo/generar.py data _seo
+
       - name: Guardar datos
         if: steps.data.outputs.changed == 'true'
         uses: actions/cache/save@v4
@@ -74,7 +82,8 @@ jobs:
           cp web/index.html _site/index.html
           cp web/index.html _site/404.html
           if [ -f web/app.enc ]; then cp web/app.enc _site/app.enc; fi   # la web, cifrada
-          rsync -a --exclude '_state.json' --exclude '_borme.json' data/ _site/data/
+          rsync -a --exclude '_state.json' --exclude '_borme.json' --exclude '_seo_archivo.json' data/ _site/data/
+          if [ -d _seo ]; then cp -r _seo/. _site/; fi   # páginas de licitaciones, sitemap.xml y robots.txt
           cp -r media _site/media   # vídeo de presentación de la pantalla de acceso
           # Lecciones de los informes de valoración (rama «conocimiento», workflow knowledge.yml).
           if git ls-remote --exit-code --heads origin conocimiento >/dev/null 2>&1; then
