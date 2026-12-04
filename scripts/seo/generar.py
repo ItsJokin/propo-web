@@ -565,7 +565,7 @@ def pg_sector_provincia(D, sec, prov):
     ambito = f'{sde} en {pnombre}'
     sec_quien = ''
     if st['compradores']:
-        sec_quien += (f'<section><h2>Quién contrata {e(ambito)}</h2>{quien_contrata(st, ambito)}'
+        sec_quien += (f'<section><h2>Organismos que más licitan contratos {e(ambito)}</h2>{quien_contrata(st, ambito)}'
                       + tabla([(e(n), c) for n, c in st['compradores']], 'Organismo', 'Contratos en 12 meses') + '</section>')
     if len(st['ganadores']) >= 3:
         sec_quien += (f'<section><h2>Empresas que más contratos {e(sde)} ganan en {e(pnombre)}</h2>'
@@ -610,7 +610,7 @@ def pg_sector_provincia(D, sec, prov):
 {cta('Deja de buscar licitaciones a mano', texto_cta, snombre, pnombre)}
 {claves_html(st, sa, ambito)}
 {requisitos_html(sa, ambito)}
-<section><h2>Qué se contrata {e(ambito)}</h2><p>{e(sintro)}</p></section>
+<section><h2>Qué incluyen los contratos {e(ambito)}</h2><p>{e(sintro)}</p></section>
 {sec_quien}
 {sec_rec}
 {sec_faq}
@@ -669,7 +669,7 @@ def pg_sector(D, sec):
 {cta('Recibe solo las que te interesan', f'PROPO te avisa de las licitaciones {e(sde)} de tu zona que encajan con tu empresa, lee el pliego y prepara la oferta con IA.', snombre, '')}
 {claves_html(st, sa, f'{sde} en España')}
 {requisitos_html(sa, sde)}
-<section><h2>Quién contrata {e(sde)}</h2>{quien_contrata(st, sde)}{tabla([(e(n), c) for n, c in st['compradores']], 'Organismo', 'Contratos en 12 meses')}</section>
+<section><h2>Organismos que más licitan contratos {e(sde)}</h2>{quien_contrata(st, sde)}{tabla([(e(n), c) for n, c in st['compradores']], 'Organismo', 'Contratos en 12 meses')}</section>
 {ganan}
 {ultimas}
 {sec_faq}
