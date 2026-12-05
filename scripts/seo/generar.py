@@ -1807,6 +1807,14 @@ def main():
     LANG = 'es'
     for ruta_doc in herramientas.paginas(sys.modules[__name__]):
         poner(ruta_doc, prio='0.8', tipo='herramienta')
+    # Direcciones cortas (las que salen en los vídeos de YouTube): redirigen a la herramienta, fuera del sitemap
+    for corta in ('calculadora-baja-temeraria', 'calculadora-puntos-oferta-economica', 'calculadora-garantias',
+                  'checklist-documentacion-licitacion', 'contrato-menor-clasificacion'):
+        dest = f'/herramientas/{corta}/'
+        escribir(out, f'/{corta}/', f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>PROPO</title>'
+                 f'<link rel="canonical" href="{BASE}{dest}"><meta name="robots" content="noindex">'
+                 f'<meta http-equiv="refresh" content="0; url={dest}"><script>location.replace("{dest}"+location.search)</script>'
+                 f'</head><body><a href="{dest}">Ir a la herramienta</a></body></html>')
     vistos = Counter(norm(mayus(r[T_TITLE]))[:70] for r in D.abiertas + D.cerradas)
     REPETIDOS.update(k for k, c in vistos.items() if c > 1)
     for cerrada, filas in ((False, D.abiertas), (True, D.cerradas)):
