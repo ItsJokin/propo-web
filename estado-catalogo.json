@@ -30,18 +30,18 @@
    ]
   },
   "2026-11": {
-   "ok": false,
-   "at": "2026-12-05T07:58:07.714Z",
-   "entries": 0,
-   "records": 0,
-   "evalDocs": 0,
-   "geoRejected": 0,
-   "byScope": {},
-   "files": 0,
-   "errors": [
-    "p: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-BsZHTZ/m.zip https://c",
-    "a: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-ydGtVD/m.zip https://c"
-   ]
+   "ok": true,
+   "at": "2026-12-05T20:28:05.447Z",
+   "entries": 84799,
+   "records": 31961,
+   "evalDocs": 46934,
+   "geoRejected": 10,
+   "byScope": {
+    "es": 23249,
+    "es_sin_pais": 8712
+   },
+   "files": 174,
+   "errors": []
   }
  }
 }
