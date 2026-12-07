@@ -157,6 +157,17 @@ def plural(n, uno, varios):
     return f'{num(n)} {uno if n == 1 else varios}'
 
 
+def duracion(m):
+    """Duración en meses como la escribe la app: «15 días», «1,5 meses», «2 años» (no «0.5 meses»)."""
+    m = float(m)
+    if m >= 12 and (m / 12).is_integer():
+        return f'{int(m / 12)} {"año" if m == 12 else "años"}'
+    if m < 1:
+        return f'{round(m * 30)} días'
+    v = int(m) if m.is_integer() else str(m).replace('.', ',')
+    return f'{v} {"mes" if m == 1 else "meses"}'
+
+
 def recortar(t, n=170):
     t = re.sub(r'\s+', ' ', (t or '')).strip()
     if len(t) <= n and not (len(t) >= 145 and t[-1:] not in '.)»"'):
@@ -885,7 +896,7 @@ def claves_html(st, sa, ambito, titulo=None):
             c.append(f'Han ganado contratos <strong>{plural(st["n_ganadores"], "empresa distinta", "empresas distintas")}</strong>; las cinco que más ganan se llevan el {pct(st["top5"])} de los contratos'
                      + (', así que el mercado está muy repartido.' if st['top5'] < 0.35 else ', un mercado bastante concentrado.' if st['top5'] > 0.6 else '.'))
         if sa and sa['duracion']:
-            c.append(f'La duración típica de los contratos abiertos es de <strong>{plural(sa["duracion"], "mes", "meses")}</strong>.')
+            c.append(f'La duración típica de los contratos abiertos es de <strong>{duracion(sa["duracion"])}</strong>.')
         if st['procs']:
             c.append('Procedimientos más habituales: ' + ', '.join(f'{e(p.lower())} ({num(n)})' for p, n in st['procs']) + '.')
         h2 = titulo or f'Cómo se adjudican los contratos {ambito}'
@@ -1649,7 +1660,7 @@ def pg_licitacion(D, r, cerrada, relacionadas):
     if r[T_PROC]:
         datos.append(('Procedimiento', e(r[T_PROC])))
     if r[T_DUR]:
-        datos.append(('Duración', plural(r[T_DUR], 'mes', 'meses')))
+        datos.append(('Duración', duracion(r[T_DUR])))
     if r[T_LOTS]:
         datos.append(('Lotes', f'{r[T_LOTS]} (puedes presentarte solo a los que te interesen)'))
     if r[T_REF]:
@@ -1855,15 +1866,23 @@ def main():
                  f'</head><body><a href="{dest}">Ir a la herramienta</a></body></html>')
     vistos = Counter(norm(titulo_lic(r[T_TITLE]))[:70] for r in D.abiertas + D.cerradas)
     REPETIDOS.update(k for k, c in vistos.items() if c > 1)
+    por_reg = {}
     for cerrada, filas in ((False, D.abiertas), (True, D.cerradas)):
         for r in filas:
             p = prov_of(r[T_NUTS])
             ss = sectores_of(r[T_CPV] or [])
             cand = list(D.ab_sp.get((ss[0], p), [])) if ss and p else []
-            if len(cand) < 7 and p:
-                cand += [x for x in D.ab_p.get(p, [])[:40] if x not in cand]
+            # «Parecidas» = del mismo sector: primero en la provincia, luego en la comunidad, luego en toda España;
+            # solo si aun así faltan, otras de la misma provincia (antes salían alarmas o carrozas junto a un catering).
+            reg = (r[T_NUTS] or '')[:4]
+            if len(cand) < 7 and ss and len(reg) == 4:
+                if (ss[0], reg) not in por_reg:
+                    por_reg[(ss[0], reg)] = [x for x in D.ab_s.get(ss[0], []) if (x[T_NUTS] or '').startswith(reg)][:20]
+                cand += [x for x in por_reg[(ss[0], reg)] if x not in cand][:10]
             if len(cand) < 7 and ss:
                 cand += [x for x in D.ab_s.get(ss[0], [])[:40] if x not in cand]
+            if len(cand) < 7 and p:
+                cand += [x for x in D.ab_p.get(p, [])[:40] if x not in cand]
             rel = [x for x in cand if x[T_ID] != r[T_ID]][:6]
             poner(pg_licitacion(D, r, cerrada, rel), lastmod=(r[T_PUB] or hoy_s)[:10], prio='0.3' if cerrada else '0.5', tipo='licitación')
     poner(pg_sobre(), prio='0.5', tipo='texto')
