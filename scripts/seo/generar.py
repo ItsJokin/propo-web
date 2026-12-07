@@ -187,6 +187,12 @@ _TIT1 = re.compile(_LEAD + r"(?:la\s+|el\s+|l['’]\s*|un\s+|una\s+)?(?:(?:prest
 _TIT2 = re.compile(r"^(?:el|la|los|las)\s+(?=(?:servicios?|suministros?|obras?|ejecuci[oó]n|adquisici[oó]n)\b)", re.I)
 _TIT3 = re.compile(r"^(?:la\s+|el\s+)?(?:contrataci[oó]n|contractaci[oó]|prestaci[oó]n?|contrato(?:\s+(?:para\s+la|de)\s+prestaci[oó]n)?)" + _PROC + r",?\s+" + _DE
                    + r"(?=(?:servicios?|suministros?|obras?|servei|serveis|subministraments?|obres)\b)", re.I)
+# Código de expediente delante del objeto («AUG-2026-0091:», «P.A.S.A. 109/2026.», «540/ISE/2026/CA»): con al menos
+# una cifra y un separador; no toca «COVID-19…», «100.000 bolsas…» ni «2 vehículos…». Igual que tidyTitle() en la app.
+_TOK = r"[A-Za-z0-9][A-Za-z0-9./_\-]{3,}[A-Za-z0-9](?<![A-Za-z]{6})"
+_CODE = (r"(?:expte\.?:?\s*)?(?=[A-Za-z0-9./_\-]*\d)(?=[A-Za-z0-9./_\-]*(?:[/_\-]|[A-Za-z]\d|\d[A-Za-z]))(?![A-Za-z]{2,}-\d{1,2}\b)"
+         + _TOK)
+_TIT0 = re.compile(r"^(?:(?:" + _CODE + r"|(?:[A-Z]\.){2,5}\s+\d[\d/]*)\s*[.:]?\s*(?:\([A-Za-z0-9][^)]{2,20}\)\s*)?[-–:]?\s+)+", re.I)
 
 
 def titulo_lic(t):
@@ -200,7 +206,7 @@ def titulo_lic(t):
         s = re.sub(r'(?:\s(?:de|del|la|las|el|los|y|e|i|o|u|en|a|al|para|con|por|les|els|dels|amb|un|una|unos|unas|que|su|sus))+$', '', s, flags=re.I)
         s = re.sub(r'[\s,;:(\-–]+$', '', s) + '…'
     s = mayus(s)
-    out = _TIT3.sub('', _TIT2.sub('', _TIT1.sub('', s, count=1), count=1), count=1)
+    out = _TIT3.sub('', _TIT2.sub('', _TIT1.sub('', _TIT0.sub('', s, count=1), count=1), count=1), count=1)
     if len(out) < 15:
         return s
     return out[:1].upper() + out[1:]
