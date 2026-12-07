@@ -137,9 +137,15 @@ var v=i.value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){m.className='c
 i.removeAttribute('aria-invalid');b.disabled=true;b.textContent=T.env;m.textContent='';
 var ok=function(){hecho(T.ok);try{localStorage.setItem('propo.waitlist','1')}catch(_){}};
 var t=setTimeout(ok,2500);
+var hon=f._honey.value,fails=0,fin=false;
+var bien=function(){if(fin)return;fin=true;clearTimeout(t);ok();};
+var mal=function(){if(++fails<2)return;clearTimeout(t);b.disabled=false;b.textContent=T.btn;m.className='cta-msg';m.textContent=T.err;};
+/* Dos caminos a la vez: copia en la base de datos de PROPO y correo de aviso (FormSubmit). Basta con que llegue uno. */
+(hon?Promise.resolve():fetch('__SB_URL__/rest/v1/rpc/join_waitlist',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:'__SB_KEY__'},
+body:JSON.stringify({p_email:v,p_sector:f.dataset.sector||null,p_provincia:f.dataset.provincia||null,p_pagina:location.pathname,p_origen:'licitaciones-'+(document.documentElement.lang||'es')})})
+.then(function(r){if(!r.ok)throw 0;})).then(bien,mal);
 fetch('__WAITLIST__',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Accept:'application/json'},
-body:JSON.stringify({Correo:v,Sector:f.dataset.sector||'Sin indicar',Provincia:f.dataset.provincia||'',Pagina:location.pathname,_honey:f._honey.value,_subject:'PROPO · alta desde las páginas de licitaciones',_template:'table',_captcha:'false'})})
-.then(function(r){return r.json()}).then(function(o){if(String(o.success)!=='true')throw 0;clearTimeout(t);ok();})
-.catch(function(){clearTimeout(t);b.disabled=false;b.textContent=T.btn;m.className='cta-msg';m.textContent=T.err;});
+body:JSON.stringify({Correo:v,Sector:f.dataset.sector||'Sin indicar',Provincia:f.dataset.provincia||'',Pagina:location.pathname,_honey:hon,_subject:'PROPO · alta desde las páginas de licitaciones',_template:'table',_captcha:'false'})})
+.then(function(r){return r.json()}).then(function(o){if(String(o.success)!=='true')throw 0;}).then(bien,mal);
 });});})();
 '''

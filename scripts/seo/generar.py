@@ -27,6 +27,9 @@ from recursos import CSS, JS
 
 BASE = 'https://propo.es'
 WAITLIST = 'https://formsubmit.co/ajax/425c43fd10ad019d95c18d703d32ca8e'
+# Copia de cada alta en la base de datos de PROPO (Supabase, función join_waitlist). La clave es la «publishable»: pública por diseño.
+SB_URL = 'https://ksaaxvbwpjligtnycwva.supabase.co'
+SB_KEY = 'sb_publishable_yK18__uqE4HddIDTri_n-w_OGrfwAjm'
 MIN_DATOS = 10          # adjudicaciones (12 meses) + abiertas para publicar una página sector × provincia
 MIN_ORG = 5             # ídem para un organismo
 MIN_MUN = 5             # ídem para un municipio
@@ -736,7 +739,7 @@ def pagina(titulo, descripcion, ruta, cuerpo, migas, extra_ld=(), indexar=True, 
   </div>
   <nav aria-label="{_('Más', 'Més', 'Gehiago')}">{pie_nav}</nav>
 </div></footer>
-<script src="/licitaciones/avisame.js?v=3" defer></script>
+<script src="/licitaciones/avisame.js?v=4" defer></script>
 </body>
 </html>
 '''
@@ -1824,7 +1827,7 @@ def main():
     with open(os.path.join(out, 'licitaciones', 'estilo.css'), 'w', encoding='utf8') as f:
         f.write(CSS)
     with open(os.path.join(out, 'licitaciones', 'avisame.js'), 'w', encoding='utf8') as f:
-        f.write(JS.replace('__WAITLIST__', WAITLIST))
+        f.write(JS.replace('__WAITLIST__', WAITLIST).replace('__SB_URL__', SB_URL).replace('__SB_KEY__', SB_KEY))
     import shutil
     estaticos = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
     for n in ('og.png', 'logo.png'):
