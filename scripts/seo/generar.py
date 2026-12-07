@@ -174,7 +174,31 @@ def mayus(t):
     return t[:1].upper() + t[1:]
 
 
-MENORES = {'de', 'del', 'la', 'las', 'los', 'el', 'y', 'i', 'e', 'en', 'les', 'els', 'da', 'do', 'das', 'dos', 'a', 'o', 'al', 'sa', 'es', 'ses', 'so'}
+# Arranques que no dicen nada («El contrato tiene por objeto la prestación del…», «Contractació per procediment obert… del…»):
+# se quitan para que el título empiece por lo que se contrata. Igual que tidyTitle() en la aplicación. La dirección de
+# cada ficha sigue saliendo del título original (url_licitacion), para no cambiar URLs ya indexadas.
+_DE = r"(?:(?:de\s+las|de\s+los|de\s+les|de\s+la|dels|del|de)\b\s*|d['’]\s*)"   # las formas largas primero: «de las» no es «de la» + «s»
+_LEAD = (r"^(?:el\s+|la\s+)?(?:presente?\s+)?(?:contrato|contracte|contractaci[oó]|licitaci[oó]n|objeto\s+de(?:l|\s+la)\s+(?:presente\s+)?(?:contrato|contrataci[oó]n|licitaci[oó]n)|l['’]\s*objecte\s+del\s+(?:present\s+)?contracte)"
+         r"(?:,[^,]{0,40},)?(?:\s+tiene\s+por\s+objeto|\s+t[eé]\s+per\s+objecte|\s+ser[aá]|\s+ser[aà]|\s+[eé]s|\s+consiste\s+en|\s+consisteix\s+en|\s*:)\s+")
+_PROC = (r"(?:\s+(?:por|per)\s+(?:procedimiento|procediment)\s+(?:abierto|obert)(?:\s+(?:simplificado|simplificat|sumario|sumari|abreviado|abreujat))?"
+         r"(?:,?\s+(?:sujeto|subjecte)\s+a\s+(?:regulaci[oó]n\s+armonizada|regulaci[oó]\s+harmonitzada),?)?)?")
+_TIT1 = re.compile(_LEAD + r"(?:la\s+|el\s+|l['’]\s*|un\s+|una\s+)?(?:(?:prestaci[oó]n?|contrataci[oó]n|contractaci[oó]|realitzaci[oó]|realizaci[oó]n|ejecuci[oó]n|execuci[oó])\s+" + _DE
+                   + r"|prestar\s+(?:el\s+|la\s+|els\s+|les\s+)?)?(?:la\s+|el\s+|un\s+|una\s+)?", re.I)
+_TIT2 = re.compile(r"^(?:el|la|los|las)\s+(?=(?:servicios?|suministros?|obras?|ejecuci[oó]n|adquisici[oó]n)\b)", re.I)
+_TIT3 = re.compile(r"^(?:la\s+|el\s+)?(?:contrataci[oó]n|contractaci[oó]|prestaci[oó]n?|contrato(?:\s+(?:para\s+la|de)\s+prestaci[oó]n)?)" + _PROC + r",?\s+" + _DE
+                   + r"(?=(?:servicios?|suministros?|obras?|servei|serveis|subministraments?|obres)\b)", re.I)
+
+
+def titulo_lic(t):
+    """Título de una licitación para mostrar: en frase si venía en mayúsculas y sin el arranque de trámite."""
+    s = mayus(re.sub(r'\s+', ' ', t or '').strip())
+    out = _TIT3.sub('', _TIT2.sub('', _TIT1.sub('', s, count=1), count=1), count=1)
+    if len(out) < 15:
+        return s
+    return out[:1].upper() + out[1:]
+
+
+MENORES ={'de', 'del', 'la', 'las', 'los', 'el', 'y', 'i', 'e', 'en', 'les', 'els', 'da', 'do', 'das', 'dos', 'a', 'o', 'al', 'sa', 'es', 'ses', 'so'}
 
 
 def titulo_propio(t):
@@ -732,7 +756,7 @@ def lista_licitaciones(filas, hoy, maximo=MAX_LISTA, mas_texto='', sin_org=False
             plazo = (_('Cierra el ', 'Tanca el ', 'Epemuga: ') + fecha(r[T_DEADLINE])
                      + (_(' (hoy)', ' (avui)', ' (gaur)') if dias == 0 else _(' (mañana)', ' (demà)', ' (bihar)') if dias == 1
                         else _(f' · quedan {dias} días', f' · queden {dias} dies', f' · {dias} egun falta') if 0 < dias <= 15 else ''))
-        out.append(f'<li class="lic"><a class="lic-t" href="{url_licitacion(r)}"' + (' hreflang="es"' if LANG != 'es' else '') + f'>{e(recortar(mayus(r[T_TITLE]), 150))}</a>'
+        out.append(f'<li class="lic"><a class="lic-t" href="{url_licitacion(r)}"' + (' hreflang="es"' if LANG != 'es' else '') + f'>{e(recortar(titulo_lic(r[T_TITLE]), 150))}</a>'
                    f'<div class="lic-m">{"" if sin_org else f"<span>{enlace_org(r[T_BUYER], 90)}</span>"}{f"<span>{lugar_html}</span>" if lugar_html else ""}</div>'
                    f'<div class="lic-d"><span class="imp">{eur(imp) if imp else _("Importe no publicado", "Import no publicat", "Zenbatekoa argitaratu gabe")}</span>'
                    + (f'<span class="plazo">{e(plazo)}</span>' if plazo else f'<span>{_("Sin fecha límite publicada", "Sense data límit publicada", "Epemugarik argitaratu gabe")}</span>') + '</div></li>')
@@ -1021,7 +1045,7 @@ def pg_sector_provincia(D, sec, prov):
             prox = ab[0]
             faq.append((f'Zenbat {S.lower()} arloko lizitazio daude irekita orain {EN}?',
                         f'Gaur: {num(na)}' + (f', guztira {eur(sa["importe"])}' if sa['importe'] else '') + '.'
-                        + (f' Hurrengo epemuga: «{recortar(mayus(prox[T_TITLE]), 120)}», {fecha(prox[T_DEADLINE], True)}.' if prox[T_DEADLINE] else '')))
+                        + (f' Hurrengo epemuga: «{recortar(titulo_lic(prox[T_TITLE]), 120)}», {fecha(prox[T_DEADLINE], True)}.' if prox[T_DEADLINE] else '')))
         if st['n_ofertas'] >= 5:
             faq.append((f'Zenbateko lehia dago {S.lower()} arloko lizitazioetan {EN}?',
                         f'Azken 12 hilabeteetan, batez beste {dec(st["ofertas"])} eskaintza aurkeztu dira kontratu bakoitzeko.'
@@ -1037,7 +1061,7 @@ def pg_sector_provincia(D, sec, prov):
             prox = ab[0]
             faq.append((f'Quantes licitacions {SD} hi ha obertes ara {EN}?',
                         f'Avui n’hi ha {num(na)}' + (f' per un total de {eur(sa["importe"])}' if sa['importe'] else '')
-                        + (f'. La pròxima a tancar és «{recortar(mayus(prox[T_TITLE]), 120)}», el {fecha(prox[T_DEADLINE], True)}.' if prox[T_DEADLINE] else '.')))
+                        + (f'. La pròxima a tancar és «{recortar(titulo_lic(prox[T_TITLE]), 120)}», el {fecha(prox[T_DEADLINE], True)}.' if prox[T_DEADLINE] else '.')))
         if st['n_ofertas'] >= 5:
             faq.append((f'Quanta competència hi ha a les licitacions {SD} {EN}?',
                         f'En els darrers 12 mesos es van presentar de mitjana {dec(st["ofertas"])} ofertes per contracte'
@@ -1055,7 +1079,7 @@ def pg_sector_provincia(D, sec, prov):
             prox = ab[0]
             faq.append((f'¿Cuántas licitaciones {SD} hay abiertas ahora en {P}?',
                         f'Hoy hay {plural(na, "licitación abierta", "licitaciones abiertas")}' + (f' por un total de {eur(sa["importe"])}' if sa['importe'] else '')
-                        + (f'. La próxima en cerrar es «{recortar(mayus(prox[T_TITLE]), 120)}», el {fecha(prox[T_DEADLINE], True)}.' if prox[T_DEADLINE] else '.')))
+                        + (f'. La próxima en cerrar es «{recortar(titulo_lic(prox[T_TITLE]), 120)}», el {fecha(prox[T_DEADLINE], True)}.' if prox[T_DEADLINE] else '.')))
         if st['n_ofertas'] >= 5:
             faq.append((f'¿Cuánta competencia hay en las licitaciones {SD} en {P}?',
                         f'En los últimos 12 meses se presentaron de media {dec(st["ofertas"])} ofertas por contrato'
@@ -1117,7 +1141,7 @@ def pg_sector_provincia(D, sec, prov):
         migas.append((P, en_idioma(f'/licitaciones/provincia/{slug(pes)}/')))
     migas.append((P if LANG == 'es' else S, ruta))
     item_list = {'@type': 'ItemList', 'name': h1, 'numberOfItems': na,
-                 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'url': BASE + url_licitacion(r), 'name': recortar(mayus(r[T_TITLE]), 110)} for i, r in enumerate(ab[:20])]}
+                 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'url': BASE + url_licitacion(r), 'name': recortar(titulo_lic(r[T_TITLE]), 110)} for i, r in enumerate(ab[:20])]}
     return ruta, pagina(titulo, desc, ruta, cuerpo, migas, [ld_faq, item_list], alternas=idiomas_de(pes))
 
 
@@ -1581,7 +1605,7 @@ def pg_indice(D):
 def pg_licitacion(D, r, cerrada, relacionadas):
     hoy = D.hoy
     ruta = url_licitacion(r)
-    tit = mayus(re.sub(r'\s+', ' ', r[T_TITLE]).strip())
+    tit = titulo_lic(r[T_TITLE])
     pnombre = prov_of(r[T_NUTS])
     preg = PROV[pnombre][1] if pnombre else ''
     ss = sectores_of(r[T_CPV] or [])
@@ -1815,7 +1839,7 @@ def main():
                  f'<link rel="canonical" href="{BASE}{dest}"><meta name="robots" content="noindex">'
                  f'<meta http-equiv="refresh" content="0; url={dest}"><script>location.replace("{dest}"+location.search)</script>'
                  f'</head><body><a href="{dest}">Ir a la herramienta</a></body></html>')
-    vistos = Counter(norm(mayus(r[T_TITLE]))[:70] for r in D.abiertas + D.cerradas)
+    vistos = Counter(norm(titulo_lic(r[T_TITLE]))[:70] for r in D.abiertas + D.cerradas)
     REPETIDOS.update(k for k, c in vistos.items() if c > 1)
     for cerrada, filas in ((False, D.abiertas), (True, D.cerradas)):
         for r in filas:
