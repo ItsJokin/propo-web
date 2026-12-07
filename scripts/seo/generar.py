@@ -191,7 +191,15 @@ _TIT3 = re.compile(r"^(?:la\s+|el\s+)?(?:contrataci[oó]n|contractaci[oó]|prest
 
 def titulo_lic(t):
     """Título de una licitación para mostrar: en frase si venía en mayúsculas y sin el arranque de trámite."""
-    s = mayus(re.sub(r'\s+', ' ', t or '').strip())
+    s = re.sub(r'\s+', ' ', t or '').strip()
+    # Los títulos de la Plataforma llegan cortados a 200 caracteres, a veces a media palabra: se corta en la última
+    # palabra entera, sin dejar un «de» o una coma colgando, y se marca con «…» (igual que tidyTitle() en la app).
+    if len(s) >= 200 and s.rfind(' ') > 100:
+        s = s[:s.rfind(' ')]
+        s = re.sub(r'[\s,;:(\-–]+$', '', s)
+        s = re.sub(r'(?:\s(?:de|del|la|las|el|los|y|e|i|o|u|en|a|al|para|con|por|les|els|dels|amb|un|una|unos|unas|que|su|sus))+$', '', s, flags=re.I)
+        s = re.sub(r'[\s,;:(\-–]+$', '', s) + '…'
+    s = mayus(s)
     out = _TIT3.sub('', _TIT2.sub('', _TIT1.sub('', s, count=1), count=1), count=1)
     if len(out) < 15:
         return s
