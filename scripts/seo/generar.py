@@ -435,6 +435,14 @@ class Datos:
                     self.adj.append((r, buyers[r[A_BUYER]], [winners[i] for i in (r[A_WINNERS] or [])]))
         hoy_s = hoy.isoformat()
         tenders = json.load(open(os.path.join(data_dir, 'tenders.json'), encoding='utf8'))['rows']
+        # Un plazo a más de 400 días de la publicación (2031, 2226…) es un error del anuncio o el fin del contrato:
+        # se trata como «sin fecha límite publicada», igual que en la aplicación (live.ts).
+        for r in tenders:
+            try:
+                if r[T_DEADLINE] and r[T_PUB] and (dt.date.fromisoformat(r[T_DEADLINE][:10]) - dt.date.fromisoformat(r[T_PUB][:10])).days > 400:
+                    r[T_DEADLINE] = ''
+            except ValueError:
+                pass
         self.abiertas = deduplicar([r for r in tenders if not r[T_DEADLINE] or r[T_DEADLINE][:10] >= hoy_s])
         # Archivo de licitaciones ya cerradas (para que su ficha siga existiendo un tiempo)
         ruta_arch = os.path.join(data_dir, '_seo_archivo.json')
