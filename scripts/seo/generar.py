@@ -53,6 +53,10 @@ LANG = 'es'         # idioma de la página que se está generando
 
 
 # ---------------------------------------------------------------- idioma
+
+# El dato «pyme» de cada adjudicación lo marca el organismo y a menudo está mal (grandes grupos marcados como pyme): no se publica.
+MOSTRAR_PYMES = False
+
 def _(es, ca=None, eu=None):
     if LANG == 'ca' and ca is not None:
         return ca
@@ -862,7 +866,7 @@ def claves_html(st, sa, ambito, titulo=None):
         if st['mediana']:
             c.append(f'Esleitutako kontratuen erdiak <strong>{eur(st["mediana"])}</strong> baino gutxiagokoak dira'
                      + (': enpresa txikientzako tokia badago.' if st['mediana'] < 300000 else '.'))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             c.append(f'ETE batek irabazitako kontratuak (esleipendun ezaguna dutenen artean): <strong>{pct(st["pymes"])}</strong>.')
         if st['n_ganadores'] >= 8 and st['n_pymes'] >= 10:
             c.append(f'Kontratuak irabazi dituzten enpresa desberdinak: <strong>{num(st["n_ganadores"])}</strong>. Gehien irabazten duten bostek kontratuen {pct(st["top5"])} hartzen dute.')
@@ -881,7 +885,7 @@ def claves_html(st, sa, ambito, titulo=None):
         if st['mediana']:
             c.append(f'La meitat dels contractes adjudicats són de menys de <strong>{eur(st["mediana"])}</strong>'
                      + (': hi ha molt espai per a empreses petites.' if st['mediana'] < 300000 else '.'))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             c.append(f'El <strong>{pct(st["pymes"])}</strong> dels contractes amb adjudicatària coneguda els va guanyar una pime.')
         if st['n_ganadores'] >= 8 and st['n_pymes'] >= 10:
             c.append(f'Han guanyat contractes <strong>{plural(st["n_ganadores"], "empresa diferent", "empreses diferents")}</strong>; les cinc que més guanyen s’emporten el {pct(st["top5"])} dels contractes'
@@ -901,7 +905,7 @@ def claves_html(st, sa, ambito, titulo=None):
         if st['mediana']:
             c.append(f'La mitad de los contratos adjudicados son de menos de <strong>{eur(st["mediana"])}</strong>'
                      + (': hay mucho sitio para empresas pequeñas.' if st['mediana'] < 300000 else '.'))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             c.append(f'El <strong>{pct(st["pymes"])}</strong> de los contratos con adjudicataria conocida los ganó una pyme.')
         if st['n_ganadores'] >= 8 and st['n_pymes'] >= 10:
             c.append(f'Han ganado contratos <strong>{plural(st["n_ganadores"], "empresa distinta", "empresas distintas")}</strong>; las cinco que más ganan se llevan el {pct(st["top5"])} de los contratos'
@@ -992,7 +996,7 @@ def cifras_std(na, st):
         cif.append((dec(st['ofertas']), _('ofertas de media por contrato', 'ofertes de mitjana per contracte', 'eskaintza kontratu bakoitzeko, batez beste')))
     if st['n_bajas'] >= 5:
         cif.append((pct(st['baja']), _('baja media sobre el presupuesto', 'baixa mitjana sobre el pressupost', 'batez besteko beherapena aurrekontuarekiko')))
-    if st['n_pymes'] >= 5 and len(cif) < 4:
+    if MOSTRAR_PYMES and st['n_pymes'] >= 5 and len(cif) < 4:
         cif.append((pct(st['pymes']), _('de los contratos los ganó una pyme', 'dels contractes els va guanyar una pime', 'kontratuetatik ETE batek irabazi zituen')))
     return cif
 
@@ -1086,7 +1090,7 @@ def pg_sector_provincia(D, sec, prov):
             faq.append((f'Zenbateko lehia dago {S.lower()} arloko lizitazioetan {EN}?',
                         f'Azken 12 hilabeteetan, batez beste {dec(st["ofertas"])} eskaintza aurkeztu dira kontratu bakoitzeko.'
                         + (f' Eskaintza irabazlearen batez besteko beherapena: {pct(st["baja"])}.' if st['n_bajas'] >= 5 else '')))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append((f'ETE batek irabaz ditzake {S.lower()} arloko kontratuak {EN}?',
                         f'Bai. Azken 12 hilabeteetan, esleipendun ezaguna duten kontratuen {pct(st["pymes"])} ETE batek irabazi zuen.'))
     elif LANG == 'ca':
@@ -1103,7 +1107,7 @@ def pg_sector_provincia(D, sec, prov):
                         f'En els darrers 12 mesos es van presentar de mitjana {dec(st["ofertas"])} ofertes per contracte'
                         + (f', i en el {pct(st["una_oferta"])} dels contractes només n’hi va haver una.' if st['una_oferta'] >= 0.1 else '.')
                         + (f' L’oferta guanyadora va quedar de mitjana un {pct(st["baja"])} per sota del pressupost.' if st['n_bajas'] >= 5 else '')))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append((f'Una pime pot guanyar contractes {SD} {EN}?',
                         f'Sí. En els darrers 12 mesos, el {pct(st["pymes"])} dels contractes amb adjudicatària coneguda els va guanyar una pime'
                         + (f', i la meitat dels contractes van ser de menys de {eur(st["mediana"])}.' if st['mediana'] else '.')))
@@ -1121,7 +1125,7 @@ def pg_sector_provincia(D, sec, prov):
                         f'En los últimos 12 meses se presentaron de media {dec(st["ofertas"])} ofertas por contrato'
                         + (f', y en el {pct(st["una_oferta"])} de los contratos solo hubo una.' if st['una_oferta'] >= 0.1 else '.')
                         + (f' La oferta ganadora quedó de media un {pct(st["baja"])} por debajo del presupuesto.' if st['n_bajas'] >= 5 else '')))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append((f'¿Una pyme puede ganar contratos {SD} en {P}?',
                         f'Sí. En los últimos 12 meses, el {pct(st["pymes"])} de los contratos con adjudicataria conocida los ganó una pyme'
                         + (f', y la mitad de los contratos fueron de menos de {eur(st["mediana"])}.' if st['mediana'] else '.')))
@@ -1202,7 +1206,7 @@ def pg_sector(D, sec):
     cif = [(num(na), 'licitaciones abiertas ahora'), (num(st['n']), 'contratos adjudicados en 12 meses')]
     if st['n_ofertas'] >= 5:
         cif.append((dec(st['ofertas']), 'ofertas de media por contrato'))
-    if st['n_pymes'] >= 5:
+    if MOSTRAR_PYMES and st['n_pymes'] >= 5:
         cif.append((pct(st['pymes']), 'de los contratos los ganó una pyme'))
     faq = [(f'¿Dónde encuentro licitaciones {sde_}?',
             'Se publican en la Plataforma de Contratación del Sector Público, en las plataformas autonómicas y, las más grandes, en el Diario Oficial de la UE (TED). '
@@ -1372,7 +1376,7 @@ def pg_organismo(D, k):
                 'Bere kontratatzailearen profilean, Sektore Publikoaren Kontratazio Plataforman edo erkidegoko plataforman ostatatuta; zenbateko handienekoak EBko Aldizkari Ofizialean (TED) ere bai. PROPOk egunero berrikusten ditu eta zure enpresari egokitzen zaizkionen berri ematen dizu.')]
         if st['n_ofertas'] >= 5:
             faq.append(('Zenbat enpresa aurkezten dira bere lizitazioetara?', f'Batez beste {dec(st["ofertas"])} eskaintza kontratu bakoitzeko azken 12 hilabeteetan.'))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append(('ETE batek irabaz ditzake bere kontratuak?', f'Bai: esleipendun ezaguna duten kontratuen {pct(st["pymes"])} ETE batek irabazi zuen azken 12 hilabeteetan.'))
     elif LANG == 'ca':
         faq = [(f'On publica {nombre} les seves licitacions?',
@@ -1382,7 +1386,7 @@ def pg_organismo(D, k):
         if st['n_ofertas'] >= 5:
             faq.append(('Quantes empreses es presenten a les seves licitacions?', f'De mitjana, {dec(st["ofertas"])} ofertes per contracte en els darrers 12 mesos'
                         + (f'; en el {pct(st["una_oferta"])} dels contractes només n’hi va haver una.' if st['una_oferta'] >= 0.1 else '.')))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append(('Una pime pot guanyar els seus contractes?', f'Sí: el {pct(st["pymes"])} dels contractes amb adjudicatària coneguda els va guanyar una pime en els darrers 12 mesos.'))
     else:
         faq = [(f'¿Dónde publica {nombre} sus licitaciones?',
@@ -1394,7 +1398,7 @@ def pg_organismo(D, k):
                         + (f'; en el {pct(st["una_oferta"])} de los contratos solo hubo una.' if st['una_oferta'] >= 0.1 else '.')))
         if st['n_bajas'] >= 5:
             faq.append((f'¿Qué baja hacen las empresas que ganan con {nombre}?', f'La oferta ganadora quedó de media un {pct(st["baja"])} por debajo del presupuesto de licitación en los últimos 12 meses.'))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append((f'¿Una pyme puede ganar contratos de {nombre}?', f'Sí: el {pct(st["pymes"])} de los contratos con adjudicataria conocida los ganó una pyme en los últimos 12 meses.'))
     sec_faq, ld_faq = faq_html(faq)
     otros = [x for x in D.orgs_p.get(pes, []) if x != k][:16] if pes else []
@@ -1509,7 +1513,7 @@ def pg_municipio(D, k):
         if st['n_ofertas'] >= 5:
             faq.append((f'¿Cuánta competencia hay en los contratos del Ayuntamiento de {nombre}?', f'De media, {dec(st["ofertas"])} ofertas por contrato en los últimos 12 meses'
                         + (f'; en el {pct(st["una_oferta"])} de los contratos solo se presentó una empresa.' if st['una_oferta'] >= 0.1 else '.')))
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             faq.append((f'¿Las pymes ganan contratos en {nombre}?', f'Sí: el {pct(st["pymes"])} de los contratos del Ayuntamiento con adjudicataria conocida los ganó una pyme en los últimos 12 meses.'))
     sec_faq, ld_faq = faq_html(faq)
     otros = [x for x in D.muns_p.get(pes, []) if x != k][:30]
@@ -1572,7 +1576,7 @@ def pg_indice_regional(D):
     orgs = sorted((k for p in provs for k in D.orgs_p.get(p[0], [])), key=lambda k: -D.orgs[k]['n'])[:60]
     cif = [(num(na), _('', 'licitacions obertes ara', 'lizitazio irekita orain')), (num(st['n']), _('', 'contractes adjudicats en 12 mesos', 'kontratu esleitu 12 hilabetean')),
            (eur(st['total']), _('', 'adjudicats en 12 mesos', 'esleituta 12 hilabetean'))]
-    if st['n_pymes'] >= 5:
+    if MOSTRAR_PYMES and st['n_pymes'] >= 5:
         cif.append((pct(st['pymes']), _('', 'dels contractes els va guanyar una pime', 'kontratuetatik ETE batek irabazi zituen')))
     cuerpo = f'''<article>
 <header class="hero">
@@ -1609,7 +1613,7 @@ def pg_indice(D):
         f'<a href="/licitaciones/provincia/{slug(p[0])}/">{e(p[0])} <span>{len(D.ab_p.get(p[0], []))}</span></a>' for p in ps) + '</p></div>'
         for c, ps in sorted(por_com.items(), key=lambda x: COMUNIDADES[x[0]]))
     cif = [(num(na), 'licitaciones abiertas ahora'), (num(st['n']), 'contratos adjudicados en 12 meses'), (eur(st['total']), 'adjudicados en 12 meses')]
-    if st['n_pymes'] >= 5:
+    if MOSTRAR_PYMES and st['n_pymes'] >= 5:
         cif.append((pct(st['pymes']), 'de los contratos los ganó una pyme'))
     grandes_m = sorted(D.muns, key=lambda k: -D.muns[k]['n'])[:60]
     grandes_o = sorted(D.orgs, key=lambda k: -D.orgs[k]['n'])[:40]
@@ -1719,7 +1723,7 @@ def pg_licitacion(D, r, cerrada, relacionadas):
             fr.append(f'se presentan de media <strong>{dec(st["ofertas"])} ofertas</strong> por contrato')
         if st['n_bajas'] >= 5:
             fr.append(f'la oferta ganadora queda de media un <strong>{pct(st["baja"])}</strong> por debajo del presupuesto')
-        if st['n_pymes'] >= 5:
+        if MOSTRAR_PYMES and st['n_pymes'] >= 5:
             fr.append(f'el <strong>{pct(st["pymes"])}</strong> de los contratos los gana una pyme')
         if fr:
             contexto = (f'<section><h2>Qué esperar</h2><p>En los contratos {e(sec[3])} en {e(pnombre)} de los últimos 12 meses, '
