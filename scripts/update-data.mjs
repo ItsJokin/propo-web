@@ -9,6 +9,7 @@ import fs from 'fs';
 import { Store } from './lib/store.mjs';
 import { FEEDS, syncFeed, syncTedTenders, syncTedAwards, dedupeTenders, today, ymd, monthsBack } from './lib/pipeline.mjs';
 import { syncBorme, buildCompanies } from './lib/companies.mjs';
+import { buildMarket } from './lib/market.mjs';
 
 const DATA_DIR = process.env.DATA_DIR || './data';
 const SOURCES = (process.env.SOURCES || 'placsp,agregadas,ted,borme').split(',').map((s) => s.trim());
@@ -74,6 +75,11 @@ let companies = false;
 if (hoursSince(store.state.companiesAt) >= COMPANIES_EVERY_H) {
   try { companies = store.save({ sources }); buildCompanies(DATA_DIR, { log }); store.state.companiesAt = new Date().toISOString(); companies = true; }
   catch (e) { log(`  ✗ Fichas de empresa: ${e.message}`); }
+}
+// Índices del apartado «Mercado» (empresas y organismos): a la vez que las fichas de empresa, o si aún no existen.
+if (companies || !fs.existsSync(`${DATA_DIR}/mercado/empresas.json`)) {
+  try { store.save({ sources }); buildMarket(DATA_DIR, { log }); companies = true; }
+  catch (e) { log(`  ✗ Mercado: ${e.message}`); }
 }
 const changed = store.save({ sources, repo: process.env.GITHUB_REPOSITORY || store.meta.repo || '', keepMonths: KEEP_MONTHS }) || companies;
 log(`Licitaciones abiertas: ${store.tenders.size} (${dup} duplicadas con TED retiradas) · adjudicaciones: ${store.meta.counts.awards} · cambios: ${changed}`);
