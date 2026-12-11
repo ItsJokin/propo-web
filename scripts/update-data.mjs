@@ -10,9 +10,10 @@ import { Store } from './lib/store.mjs';
 import { FEEDS, syncFeed, syncTedTenders, syncTedAwards, dedupeTenders, today, ymd, monthsBack } from './lib/pipeline.mjs';
 import { syncBorme, buildCompanies } from './lib/companies.mjs';
 import { buildMarket } from './lib/market.mjs';
+import { syncBidders, buildBidders } from './lib/bidders.mjs';
 
 const DATA_DIR = process.env.DATA_DIR || './data';
-const SOURCES = (process.env.SOURCES || 'placsp,agregadas,ted,borme').split(',').map((s) => s.trim());
+const SOURCES = (process.env.SOURCES || 'placsp,agregadas,ted,borme,licitadores').split(',').map((s) => s.trim());
 const MAX_FILES = Number(process.env.MAX_FILES || 40);            // tope de ficheros del feed por ejecución
 const FIRST_RUN_FILES = Number(process.env.FIRST_RUN_FILES || 20); // histórico que trae la primera ejecución
 const TED_TENDERS_EVERY_H = Number(process.env.TED_TENDERS_EVERY_H || 3);
@@ -71,6 +72,20 @@ if (SOURCES.includes('borme')) {
     sources.borme = { ...(sources.borme || {}), label, ok: false, error: String(e.message).slice(0, 200), failedAt: new Date().toISOString() };
   }
 }
+// Licitadores de Cataluña (quién se presentó, no solo quién ganó). Falla por separado: no frena lo demás.
+let bidders = false;
+if (SOURCES.includes('licitadores')) {
+  const label = 'Licitadores (Plataforma de Contractació Pública de Catalunya)';
+  try {
+    log('→ Licitadores de Cataluña');
+    const r = await syncBidders(DATA_DIR, { maxDocs: Number(process.env.BIDDERS_DOCS || 300), log });
+    sources.licitadores = { label, ...r, at: new Date().toISOString() };
+    if (r.read) { buildBidders(DATA_DIR, { log }); bidders = true; }
+  } catch (e) {
+    log(`  ✗ Licitadores: ${e.message}`);
+    sources.licitadores = { ...(sources.licitadores || {}), label, ok: false, error: String(e.message).slice(0, 200), failedAt: new Date().toISOString() };
+  }
+}
 let companies = false;
 if (hoursSince(store.state.companiesAt) >= COMPANIES_EVERY_H) {
   try { companies = store.save({ sources }); buildCompanies(DATA_DIR, { log }); store.state.companiesAt = new Date().toISOString(); companies = true; }
@@ -81,6 +96,6 @@ if (companies || !fs.existsSync(`${DATA_DIR}/mercado/empresas.json`)) {
   try { store.save({ sources }); buildMarket(DATA_DIR, { log }); companies = true; }
   catch (e) { log(`  ✗ Mercado: ${e.message}`); }
 }
-const changed = store.save({ sources, repo: process.env.GITHUB_REPOSITORY || store.meta.repo || '', keepMonths: KEEP_MONTHS }) || companies;
+const changed = store.save({ sources, repo: process.env.GITHUB_REPOSITORY || store.meta.repo || '', keepMonths: KEEP_MONTHS }) || companies || bidders;
 log(`Licitaciones abiertas: ${store.tenders.size} (${dup} duplicadas con TED retiradas) · adjudicaciones: ${store.meta.counts.awards} · cambios: ${changed}`);
 if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);

@@ -82,7 +82,7 @@ jobs:
           cp web/index.html _site/index.html
           cp web/index.html _site/404.html
           if [ -f web/app.enc ]; then cp web/app.enc _site/app.enc; fi   # la web, cifrada
-          rsync -a --exclude '_state.json' --exclude '_borme.json' --exclude '_seo_archivo.json' data/ _site/data/
+          rsync -a --exclude '_state.json' --exclude '_borme.json' --exclude '_licitadores.json' --exclude '_seo_archivo.json' data/ _site/data/
           if [ -d _seo ]; then cp -r _seo/. _site/; fi   # páginas de licitaciones, sitemap.xml y robots.txt
           cp -r media _site/media   # vídeo de presentación de la pantalla de acceso
           # Lecciones de los informes de valoración (rama «conocimiento», workflow knowledge.yml).
