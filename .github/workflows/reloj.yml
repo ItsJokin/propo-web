@@ -1,0 +1,42 @@
+# Reloj del robot de datos. GitHub se salta casi todas las ejecuciones programadas de update.yml (en la práctica
+# corría unas 2 veces al día, con huecos de hasta 25 h). Este reloj no depende de eso: un trabajo largo que lanza
+# el robot cada 15 minutos y, al acabar (casi 6 h), se vuelve a lanzar a sí mismo. Las ejecuciones lanzadas con
+# workflow_dispatch y GITHUB_TOKEN sí arrancan otros workflows. El cron de abajo solo lo rearranca si algo lo corta.
+name: PROPO · reloj del robot
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:   # al cambiar este archivo arranca enseguida
+    branches: [main]
+    paths: ['.github/workflows/reloj.yml']
+
+permissions:
+  actions: write
+
+concurrency:
+  group: propo-reloj
+  cancel-in-progress: false
+
+jobs:
+  reloj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - name: Lanzar el robot cada 15 minutos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          lanzar() {
+            curl -sS -o /dev/null -w "%{http_code} $1\n" -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/actions/workflows/$1/dispatches" -d "$2" || true
+          }
+          fin=$(( $(date +%s) + 340*60 ))
+          while [ "$(date +%s)" -lt "$fin" ]; do
+            lanzar update.yml '{"ref":"main","inputs":{"reloj":"true"}}'
+            sleep 900
+          done
+          lanzar reloj.yml '{"ref":"main"}'

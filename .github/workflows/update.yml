@@ -1,5 +1,5 @@
 # Robot de PROPO: mantiene propo.es y sus datos al día sin depender de ningún ordenador.
-# - Cada 10 minutos lee lo nuevo de la Plataforma de Contratación del Sector Público, plataformas autonómicas, TED y BORME.
+# - Cada 15 minutos (lo lanza reloj.yml) lee lo nuevo de la Plataforma de Contratación del Sector Público, plataformas autonómicas, TED y BORME.
 # - Si hay datos nuevos (o llega una web nueva compilada en web/), vuelve a publicar la web en GitHub Pages.
 # El código de la aplicación vive en un repositorio privado: aquí solo llega la web ya compilada y cifrada (web/).
 name: PROPO · datos y web
@@ -13,6 +13,10 @@ on:
     inputs:
       full:
         description: 'Reconstruir los datos desde cero (ignora la caché)'
+        type: boolean
+        default: false
+      reloj:
+        description: 'Lanzado por el reloj (reloj.yml): se trata como una ejecución programada'
         type: boolean
         default: false
 
@@ -64,7 +68,7 @@ jobs:
       # Deja en data/_seo_archivo.json las licitaciones ya cerradas para que su ficha siga publicada unas semanas.
       - name: Generar páginas de licitaciones
         id: seo
-        if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
         continue-on-error: true   # si fallan, la web y los datos se publican igual
         run: python3 scripts/seo/generar.py data _seo
 
@@ -76,7 +80,7 @@ jobs:
           key: data-${{ github.run_id }}
 
       - name: Montar el sitio
-        if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
         run: |
           mkdir -p _site
           cp web/index.html _site/index.html
@@ -92,14 +96,14 @@ jobs:
           touch _site/.nojekyll
           du -sh _site
       - uses: actions/upload-pages-artifact@v3
-        if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
         with:
           path: _site
           name: github-pages-${{ github.run_attempt }}   # un nombre por intento: al relanzar no choca con el anterior
           retention-days: 1
       # GitHub a veces tarda unos segundos en «ver» el paquete recién subido: si falla, se espera y se reintenta.
       - id: deploy
-        if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
         continue-on-error: true
         uses: actions/deploy-pages@v4
         with:
@@ -116,7 +120,7 @@ jobs:
       # GitHub desactiva las tareas programadas tras 60 días sin actividad en un repositorio público.
       # Un commit mensual en la rama «heartbeat» lo evita.
       - name: Latido
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.reloj
         run: |
           stamp=$(date -u +%Y-%m)
           last=$(git ls-remote --heads origin heartbeat | wc -l)
