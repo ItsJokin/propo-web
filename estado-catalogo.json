@@ -30,19 +30,18 @@
    ]
   },
   "2026-11": {
-   "ok": false,
-   "at": "2026-12-11T11:57:26.855Z",
-   "entries": 24245,
-   "records": 8712,
-   "evalDocs": 0,
-   "geoRejected": 9,
+   "ok": true,
+   "at": "2026-12-12T05:58:29.119Z",
+   "entries": 84799,
+   "records": 31961,
+   "evalDocs": 46934,
+   "geoRejected": 10,
    "byScope": {
+    "es": 23249,
     "es_sin_pais": 8712
    },
-   "files": 52,
-   "errors": [
-    "p: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-wQqBN5/m.zip https://c"
-   ]
+   "files": 174,
+   "errors": []
   }
  }
 }
