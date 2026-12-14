@@ -30,18 +30,18 @@
    ]
   },
   "2026-11": {
-   "ok": false,
-   "at": "2026-12-13T13:19:08.398Z",
-   "entries": 0,
-   "records": 0,
-   "evalDocs": 0,
-   "geoRejected": 0,
-   "byScope": {},
-   "files": 0,
-   "errors": [
-    "p: Command failed: unzip -Z1 /tmp/propo-k-0i71eV/m.zip\n[/tmp/propo-k-0i71eV/m.zip]\n  End-of-central-directory signature not found.  Either this file is not\n  a zipfile, or it constitutes one disk of a mu",
-    "a: Command failed: unzip -Z1 /tmp/propo-k-dJrxIg/m.zip\n[/tmp/propo-k-dJrxIg/m.zip]\n  End-of-central-directory signature not found.  Either this file is not\n  a zipfile, or it constitutes one disk of a mu"
-   ]
+   "ok": true,
+   "at": "2026-12-14T09:47:43.913Z",
+   "entries": 84799,
+   "records": 31961,
+   "evalDocs": 46934,
+   "geoRejected": 10,
+   "byScope": {
+    "es": 23249,
+    "es_sin_pais": 8712
+   },
+   "files": 174,
+   "errors": []
   }
  }
 }
