@@ -1,6 +1,6 @@
 # Base de conocimiento de PROPO — estado
 
-Generado: 2026-12-15T10:40:24.509Z
+Generado: 2026-12-16T05:59:54.209Z
 
 | Fase | Cifra |
 |---|---|
