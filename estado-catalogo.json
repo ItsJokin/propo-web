@@ -31,7 +31,7 @@
   },
   "2026-11": {
    "ok": false,
-   "at": "2026-12-18T12:55:23.094Z",
+   "at": "2026-12-18T22:14:56.781Z",
    "entries": 0,
    "records": 0,
    "evalDocs": 0,
@@ -39,8 +39,8 @@
    "byScope": {},
    "files": 0,
    "errors": [
-    "p: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-aI45xn/m.zip https://c",
-    "a: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-seYGCx/m.zip https://c"
+    "p: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-O75r7M/m.zip https://c",
+    "a: Command failed: curl -fsSL --retry 3 --retry-delay 20 --max-time 2400 -A PROPO-conocimiento/1.0 (datos abiertos de contratación pública; contacto: hola@propo.es) -o /tmp/propo-k-EemXzc/m.zip https://c"
    ]
   }
  }
