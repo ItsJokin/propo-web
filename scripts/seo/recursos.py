@@ -121,6 +121,7 @@ tr.mal td{background:#FDECE4}tr.bien td{background:#EAF7EE}
 .barra{height:10px;background:#E3E8F2;border-radius:99px;overflow:hidden;margin:8px 0}.barra i{display:block;height:100%;background:#1463FF;width:0;transition:width .2s}
 @media print{.top,.pie,.cta,.migas,.no-imp{display:none}body{background:#fff}}
 @media (max-width:760px){.cta{grid-template-columns:1fr;padding:22px}.menu a:not(.btn){display:none}.pie-in{grid-template-columns:1fr}.lead{font-size:17px}}
+.pasos{padding-left:22px;margin:0;max-width:720px}.pasos li{margin:10px 0;padding-left:4px}.pasos li::marker{font-weight:700;color:#1463FF}
 '''
 
 JS = r'''(function(){

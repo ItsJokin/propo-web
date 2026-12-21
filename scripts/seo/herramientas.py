@@ -34,7 +34,8 @@ def _ld_app(g, nombre, ruta, desc):
 
 def _otras(g, actual):
     return g.enlaces('Otras herramientas gratis', [(n, f'/herramientas/{s}/') for s, n, _d in HERRAMIENTAS if s != actual]
-                     + [('Licitaciones abiertas por sector y provincia', '/licitaciones/')])
+                     + [('Cómo presentarse a una licitación', '/guias/como-presentarse-a-una-licitacion/'), ('Criterios de adjudicación', '/guias/criterios-de-adjudicacion/'),
+                        ('Preparar licitaciones con IA', '/preparar-licitaciones/'), ('Licitaciones abiertas por sector y provincia', '/licitaciones/')])
 
 
 def _cta(g):

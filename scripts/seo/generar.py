@@ -705,7 +705,7 @@ def pagina(titulo, descripcion, ruta, cuerpo, migas, extra_ld=(), indexar=True, 
             f'<span lang="{l}">{NOMBRE_IDIOMA[l]}</span>' if l == LANG else f'<a href="{en_idioma(base_es, l)}" hreflang="{l}" lang="{l}">{NOMBRE_IDIOMA[l]}</a>'
             for l in alternas) + '</nav>'
     inicio = en_idioma('/licitaciones/')
-    nav = _(f'<a href="/licitaciones/">Licitaciones</a><a href="/herramientas/">Herramientas</a><a href="/sobre-propo/">Qué es PROPO</a><a class="btn btn-sm" href="#avisame">Apúntate gratis</a>',
+    nav = _(f'<a href="/licitaciones/">Licitaciones</a><a href="/guias/">Guías</a><a href="/herramientas/">Herramientas</a><a href="/sobre-propo/">Qué es PROPO</a><a class="btn btn-sm" href="#avisame">Apúntate gratis</a>',
             f'<a href="{inicio}">Licitacions</a><a href="/herramientas/">Eines</a><a href="/sobre-propo/">Què és PROPO</a><a class="btn btn-sm" href="#avisame">Apunta’t gratis</a>',
             f'<a href="{inicio}">Lizitazioak</a><a href="/herramientas/">Tresnak</a><a href="/sobre-propo/">Zer da PROPO</a><a class="btn btn-sm" href="#avisame">Eman izena doan</a>')
     pie_txt = _('Encuentra licitaciones públicas para tu empresa y prepara la oferta con IA. Pensado para pymes y autónomos. Abrimos el 15 de enero de 2027.',
@@ -714,7 +714,7 @@ def pagina(titulo, descripcion, ruta, cuerpo, migas, extra_ld=(), indexar=True, 
     pie_nota = _('Datos públicos de la Plataforma de Contratación del Sector Público, las plataformas autonómicas y TED (Diario Oficial de la UE), actualizados automáticamente varias veces al día. Son orientativos: antes de presentarte, consulta siempre el anuncio oficial.',
                  'Dades públiques de la Plataforma de Contractació del Sector Públic, les plataformes autonòmiques i TED (Diari Oficial de la UE), actualitzades automàticament diverses vegades al dia. Són orientatives: abans de presentar-te, consulta sempre l’anunci oficial.',
                  'Sektore Publikoaren Kontratazio Plataformako, plataforma autonomikoetako eta TEDeko (EBko Aldizkari Ofiziala) datu publikoak, egunean hainbat aldiz automatikoki eguneratuak. Orientagarriak dira: aurkeztu aurretik, begiratu beti iragarki ofiziala.')
-    pie_nav = _('<p><strong>Explora</strong></p><p><a href="/licitaciones/">Licitaciones por sector</a><br><a href="/licitaciones/#provincias">Licitaciones por provincia</a><br><a href="/herramientas/">Herramientas gratis</a><br><a href="/sobre-propo/">Qué es PROPO</a><br><a href="/privacidad/">Privacidad</a><br><a href="/ca/licitaciones/" hreflang="ca">En català</a> · <a href="/eu/licitaciones/" hreflang="eu">Euskaraz</a><br><a href="mailto:hola@propo.es">hola@propo.es</a></p>',
+    pie_nav = _('<p><strong>Explora</strong></p><p><a href="/licitaciones/">Licitaciones por sector</a><br><a href="/licitaciones/#provincias">Licitaciones por provincia</a><br><a href="/buscador-licitaciones/">Buscador de licitaciones</a><br><a href="/herramientas/">Herramientas gratis</a></p><p><strong>Prepara tu oferta</strong></p><p><a href="/preparar-licitaciones/">Preparar licitaciones</a><br><a href="/licitaciones-con-ia/">Licitaciones con IA</a><br><a href="/memoria-tecnica-licitacion/">Memoria técnica</a><br><a href="/licitaciones-para-pymes/">Licitaciones para pymes</a><br><a href="/guias/">Guías para licitar</a></p><p><a href="/sobre-propo/">Qué es PROPO</a><br><a href="/privacidad/">Privacidad</a><br><a href="/ca/licitaciones/" hreflang="ca">En català</a> · <a href="/eu/licitaciones/" hreflang="eu">Euskaraz</a><br><a href="mailto:hola@propo.es">hola@propo.es</a></p>',
                 f'<p><strong>Explora</strong></p><p><a href="{inicio}">Licitacions per província</a><br><a href="/licitaciones/" hreflang="es">Totes les licitacions d’Espanya</a><br><a href="/herramientas/">Eines gratuïtes</a><br><a href="/sobre-propo/">Què és PROPO</a><br><a href="/privacidad/">Privacitat</a><br><a href="mailto:hola@propo.es">hola@propo.es</a></p>',
                 f'<p><strong>Arakatu</strong></p><p><a href="{inicio}">Lizitazioak lurraldeka</a><br><a href="/licitaciones/" hreflang="es">Espainiako lizitazio guztiak</a><br><a href="/herramientas/">Doako tresnak</a><br><a href="/sobre-propo/">Zer da PROPO</a><br><a href="/privacidad/">Pribatutasuna</a><br><a href="mailto:hola@propo.es">hola@propo.es</a></p>')
     return f'''<!doctype html>
@@ -738,7 +738,7 @@ def pagina(titulo, descripcion, ruta, cuerpo, migas, extra_ld=(), indexar=True, 
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/licitaciones/estilo.css?v=3">
+<link rel="stylesheet" href="/licitaciones/estilo.css?v=4">
 <script type="application/ld+json">{ld_txt}</script>
 </head>
 <body>
@@ -1768,6 +1768,7 @@ def pg_licitacion(D, r, cerrada, relacionadas):
 {sec_docs}
 {contexto}
 {cta('¿Te interesa esta licitación?', texto_cta, sec[2] if sec else '', pnombre or '')}
+{'' if cerrada else enlaces('Para preparar la oferta', [('Cómo presentarse a una licitación', '/guias/como-presentarse-a-una-licitacion/'), ('Requisitos y solvencia', '/guias/requisitos-licitacion/'), ('Cómo hacer la memoria técnica', '/memoria-tecnica-licitacion/'), ('Calculadora de baja temeraria', '/herramientas/calculadora-baja-temeraria/'), ('Preparar la oferta con IA', '/preparar-licitaciones/')])}
 {rel}
 </article>'''
     migas = [('Licitaciones', '/licitaciones/')]
@@ -1799,7 +1800,7 @@ def pg_sobre():
 <section><h2>De dónde salen los datos</h2>
 <p>Las páginas de <a href="/licitaciones/">licitaciones por sector y provincia</a> se generan con datos públicos de la Plataforma de Contratación del Sector Público, las plataformas de contratación autonómicas, TED (Diario Oficial de la UE) y el BORME, que nuestro sistema lee varias veces al día. Las cifras de competencia, bajas y adjudicatarias se calculan con las adjudicaciones de los últimos 12 meses.</p></section>
 <section><h2>Herramientas gratis</h2>
-<p>Mientras tanto, puedes usar gratis nuestras <a href="/herramientas/">herramientas para licitar</a>: calculadora de baja temeraria, puntos de la oferta económica, garantías, contrato menor y clasificación, y la lista de documentación.</p></section>
+<p>Mientras tanto, puedes leer nuestras <a href="/guias/">guías para licitar</a> y usar gratis las <a href="/herramientas/">herramientas</a>: calculadora de baja temeraria, puntos de la oferta económica, garantías, contrato menor y clasificación, y la lista de documentación.</p></section>
 <section><h2>Cuándo abre</h2>
 <p>PROPO abre el 15 de enero de 2027. Si te apuntas, te avisamos ese día y tendrás prioridad para empezar.</p>
 <p>¿Hablamos? Escríbenos a <a href="mailto:hola@propo.es">hola@propo.es</a> o en <a href="https://www.linkedin.com/company/propo-es/" rel="noopener">LinkedIn</a>.</p></section>
@@ -1890,7 +1891,7 @@ def redirigir_fichas(D, data_dir, out, hoy_s, cuenta, escribe=True):
 
 def main():
     global LANG, D_GLOBAL
-    import herramientas
+    import herramientas, guias
     data_dir, out = sys.argv[1], sys.argv[2]
     solo = set(sys.argv[sys.argv.index('--solo') + 1].split(',')) if '--solo' in sys.argv else None
     hoy = dt.date.today()
@@ -1939,6 +1940,8 @@ def main():
     LANG = 'es'
     for ruta_doc in herramientas.paginas(sys.modules[__name__]):
         poner(ruta_doc, prio='0.8', tipo='herramienta')
+    for ruta_doc in guias.paginas(sys.modules[__name__], D):
+        poner(ruta_doc, prio='0.9', tipo='guía y producto')
     # Direcciones cortas (las que salen en los vídeos de YouTube): redirigen a la herramienta, fuera del sitemap
     for corta in ('calculadora-baja-temeraria', 'calculadora-puntos-oferta-economica', 'calculadora-garantias',
                   'checklist-documentacion-licitacion', 'contrato-menor-clasificacion'):
