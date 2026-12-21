@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROPO · Demo para prensa</title>
+<meta name="claude:search" content="Página de demostración de PROPO para periodistas: un recorrido en once pasos por la aplicación, con una explicación breve y un enlace a cada pantalla. Fondo oscuro de cielo estrellado con un planeta de puntos azules, tipografía Inter y el logo de PROPO. Es una guía de demo o press kit de un software para presentarse a licitaciones públicas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04060d;--ink:#e9eefc;--soft:#9aa8c8;--blue:#1463FF;--sky:#7fa6ff;--line:rgba(140,170,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1000px;margin:0 auto}
+header{position:relative;overflow:hidden;min-height:min(78vh,700px);display:flex;flex-direction:column;justify-content:center;padding-block:56px 200px;
+  background:radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 78% 12%,#fff9,transparent),radial-gradient(1px 1px at 44% 30%,#fff6,transparent),radial-gradient(1px 1px at 90% 40%,#fff7,transparent),radial-gradient(1px 1px at 24% 52%,#fff5,transparent),radial-gradient(1.5px 1.5px at 64% 22%,#fffa,transparent),radial-gradient(1px 1px at 6% 70%,#fff6,transparent),radial-gradient(1px 1px at 58% 8%,#fff7,transparent),radial-gradient(120% 70% at 50% 0%,#0b1430 0%,var(--bg) 70%)}
+.planet{position:absolute;left:50%;bottom:-118vmax;width:150vmax;height:150vmax;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(127,166,255,.55) 1.1px,transparent 1.6px) 0 0/14px 14px,radial-gradient(closest-side,#0d2a78 0%,#081a4d 70%,#06122f 100%);
+  box-shadow:0 0 120px 30px rgba(20,99,255,.35),inset 0 30px 80px rgba(127,166,255,.35);
+  -webkit-mask:radial-gradient(closest-side,#000 97%,transparent 100%);mask:radial-gradient(closest-side,#000 97%,transparent 100%)}
+.glow{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,rgba(4,6,13,.0) 40%,rgba(4,6,13,.85));pointer-events:none}
+.top{position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:14px;font-weight:800;font-size:30px;letter-spacing:-.04em}
+.tag{display:inline-block;margin-top:40px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;color:var(--sky);font-size:14px;font-weight:500;background:rgba(20,99,255,.08)}
+h1{font-size:clamp(36px,6vw,64px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:18px 0 18px;max-width:16ch}
+.lead{font-size:clamp(17px,2vw,20px);color:var(--soft);max-width:58ch;margin:0}
+.lead b{color:var(--ink);font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:28px;color:var(--soft);font-size:15px}
+.facts span b{color:var(--ink);font-weight:600}
+main{padding-block:8px 72px}
+h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.03em;line-height:1.1;margin:0 0 8px}
+.sub{color:var(--soft);margin:0 0 36px}
+ol{list-style:none;margin:0;padding:0;position:relative}
+ol::before{content:"";position:absolute;left:21px;top:20px;bottom:20px;width:1px;background:linear-gradient(var(--blue),rgba(20,99,255,.1))}
+li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:18px;padding:14px 0}
+.n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;background:#0b1430;border:1px solid rgba(20,99,255,.6);color:#fff;position:relative;box-shadow:0 0 18px rgba(20,99,255,.35)}
+.card{background:linear-gradient(180deg,rgba(20,40,90,.28),rgba(10,18,40,.28));border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center}
+.card h3{margin:0 0 4px;font-size:20px;letter-spacing:-.02em}
+.card p{margin:0;color:var(--soft);max-width:62ch}
+.go{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 6px 24px rgba(20,99,255,.35)}
+.go:hover{background:#2c74ff}
+.go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.url{grid-column:1/-1;font-size:13px;color:#6f7fa6;overflow-wrap:anywhere}
+.note{margin-top:40px;padding:22px 24px;border-radius:16px;border:1px solid var(--line);background:rgba(20,99,255,.06);color:var(--soft)}
+.note b{color:var(--ink)}
+footer{border-top:1px solid var(--line);padding-block:28px;color:#6f7fa6;font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:640px){.card{grid-template-columns:minmax(0,1fr)}.go{justify-self:start}li{gap:12px;grid-template-columns:36px minmax(0,1fr)}.n{width:36px;height:36px;font-size:14px}ol::before{left:17px}}
+@media(prefers-reduced-motion:no-preference){.planet{animation:rot 120s linear infinite}@keyframes rot{to{background-position:140px 0,0 0}}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="planet"></div><div class="glow"></div>
+  <div class="in top">
+    <div class="logo"><svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13244a"/><stop offset="1" stop-color="#0B1730"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#t)" stroke="rgba(140,170,255,.45)" stroke-width=".4"/><path fill-rule="evenodd" fill="#FFFFFF" d="M9 7.5h8.2a6.3 6.3 0 0 1 0 12.6H13.6V25H9zM13.6 11.4v4.8h3.4a2.4 2.4 0 0 0 0-4.8z"/><path fill="#1463FF" d="M13.6 16.2h3.9l-3.9 3.9z"/></svg>PROPO</div>
+    <span class="tag">Demo para prensa</span>
+    <h1>Una licitación pública, de principio a fin</h1>
+    <p class="lead">PROPO ayuda a cualquier empresa a presentarse a concursos públicos: <b>encuentra la licitación, lee el pliego, pregunta lo que falta, redacta la memoria técnica, propone el precio y deja el paquete listo</b>. Este recorrido enseña una oferta ya terminada, pantalla a pantalla.</p>
+    <div class="facts"><span><b>Oferta de ejemplo:</b> recepción, atención al visitante y tienda de un museo de Madrid</span><span><b>Importe:</b> 287.000 €</span><span><b>Abre:</b> 15 de enero de 2027 · propo.es</span></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in">
+    <h2>El recorrido, en 11 pantallas</h2>
+    <p class="sub">Unos 15 minutos. Cada enlace abre la pantalla correspondiente de PROPO.</p>
+    <ol id="pasos"></ol>
+    <div class="note"><b>Sobre esta demo.</b> La empresa que se presenta y sus datos (NIF, firmante, correo) son inventados: es una oferta de ejemplo preparada para enseñar PROPO. PROPO está en beta cerrada hasta el 15 de enero de 2027, así que los enlaces solo se abren con una cuenta de la demo. La firma y la presentación de la oferta las hace siempre la empresa.</div>
+  </div>
+</main>
+
+<footer class="band"><div class="in"><span>PROPO · La contratación pública ya no es solo cosa de grandes</span><a href="https://propo.es">propo.es</a></div></footer>
+
+<script>
+{
+const P = 'https://propo.es/#/app/projects/p_s2gjiiub3w';
+const pasos = [
+  ['Inicio', 'Cada mañana, PROPO dice qué hacer hoy y qué plazos se acercan.', 'https://propo.es/#/app'],
+  ['Licitaciones', 'Todas las licitaciones públicas abiertas de España, más de 5.000 de 5 fuentes oficiales, ordenadas por lo que encajan con la empresa.', 'https://propo.es/#/app/tenders'],
+  ['Lo que dice el pliego', 'PROPO lee el pliego entero en unos minutos y lo resume en una página: qué es, cuánto vale, cuándo acaba el plazo y si conviene presentarse.', P],
+  ['Requisitos', 'Más de 50 requisitos, cada uno en lenguaje claro y con la página exacta del pliego. De la mayoría se ocupa PROPO.', P + '/requirements'],
+  ['Criterios', 'Cómo se va a puntuar la oferta: 70 puntos el precio y 30 la memoria técnica, criterio a criterio.', P + '/criteria'],
+  ['Las preguntas', 'Lo que no está en el pliego, PROPO lo pregunta, como en un chat. Solo lo imprescindible. No se inventa nada: si falta un dato, lo pide.', P + '/assistant'],
+  ['La memoria técnica', 'Unas 28 páginas redactadas con los datos de la empresa. Antes de entregarla, PROPO la lee como lo haría la mesa de contratación. Cada dato lleva su página del pliego.', P + '/proposal'],
+  ['El precio', 'El precio suele ser más de la mitad de la nota. PROPO mira con qué rebaja se ganaron 312 contratos parecidos y propone un precio que puntúa sin caer en baja temeraria ni perder dinero.', P + '/economic'],
+  ['Comprobación final', 'Antes de presentar, lo repasa todo: documentación, firmante, que no haya precios dentro de la memoria…', P + '/compliance'],
+  ['El paquete', 'Todo ordenado por sobres, como lo pide el pliego, con los modelos oficiales rellenos y la memoria en Word.', P + '/package'],
+  ['Mercado', 'Para decidir: quién gana los contratos públicos, a qué precio y contra cuántas empresas. Con datos oficiales.', 'https://propo.es/#/app/mercado'],
+];
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('pasos').innerHTML = pasos.map(([t, d, u], i) => `<li><div class="n">${i + 1}</div><div class="card"><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div><a class="go" href="${esc(u)}" target="_blank" rel="noopener">Abrir →</a><div class="url">${esc(u.replace('https://', ''))}</div></div></li>`).join('');
+addEventListener('claude:export', e => e.detail.setRows('#pasos', pasos.map(([t, d, u], i) => ({ Paso: String(i + 1), Pantalla: t, 'Qué se ve': d, Enlace: u }))));
+}
+</script>
+</body>
+</html>

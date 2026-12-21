@@ -89,6 +89,7 @@ jobs:
           rsync -a --exclude '_state.json' --exclude '_borme.json' --exclude '_licitadores.json' --exclude '_seo_archivo.json' data/ _site/data/
           if [ -d _seo ]; then cp -r _seo/. _site/; fi   # páginas de licitaciones, sitemap.xml y robots.txt
           cp -r media _site/media   # vídeo de presentación de la pantalla de acceso
+          if [ -d paginas ]; then cp -r paginas/. _site/; fi   # páginas sueltas, públicas y sin contraseña (p. ej. propo.es/demoprensa)
           # Lecciones de los informes de valoración (rama «conocimiento», workflow knowledge.yml).
           if git ls-remote --exit-code --heads origin conocimiento >/dev/null 2>&1; then
             git fetch -q --depth 1 origin conocimiento && mkdir -p _site/data/conocimiento && git archive FETCH_HEAD publico | tar -x --strip-components=1 -C _site/data/conocimiento || true
