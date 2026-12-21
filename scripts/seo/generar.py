@@ -15,7 +15,12 @@
   /sitemap.xml  /robots.txt
 
 Uso: python3 scripts/seo/generar.py DATA_DIR OUT_DIR [--solo ruta1,ruta2]   (--solo: escribe solo esas rutas)
-El archivo de licitaciones cerradas se guarda en DATA_DIR/_seo_archivo.json (no se publica).
+El archivo de licitaciones cerradas se guarda en DATA_DIR/_seo_archivo.json, y las direcciones de ficha ya publicadas,
+en DATA_DIR/_seo_publicadas.json. Los dos se publican en /data/ para recuperarlos si se pierde la caché del robot.
+
+Una ficha que deja de salir porque es otra copia de la misma licitación (llegó también por TED o por la plataforma
+autonómica, se amplió el plazo, cambió el título) no da 404: su dirección redirige a la ficha que sí sale.
+Si la licitación ha desaparecido de verdad, el 404 es lo correcto y Google la retira solo.
 """
 import html, json, os, re, sys, glob, unicodedata, datetime as dt
 from collections import Counter, defaultdict
@@ -36,6 +41,7 @@ MIN_MUN = 5             # ídem para un municipio
 MAX_LISTA = 100         # licitaciones abiertas que se listan como máximo en una página
 MAX_IMPORTE = 1e9       # importes iguales o mayores son errores del origen (acuerdos marco de TED con valores absurdos)
 ARCHIVO_DIAS = 60       # días que sigue publicada la ficha de una licitación cerrada
+REGISTRO_DIAS = 180     # días que se recuerda la dirección de una ficha que ya no sale, para redirigirla a su copia
 
 T_ID, T_TITLE, T_BUYER, T_CITY, T_CPV, T_DEADLINE, T_VALUE, T_NUTS, T_PUB, T_NATURE, T_URL, T_DOCS, T_CRIT, T_REF, T_PROC, T_DUR, T_LABEL, T_REQS, T_BUDGET, T_LOTS, T_DESC = range(21)
 A_ID, A_DATE, A_TITLE, A_BUYER, A_CPV, A_NUTS, A_NATURE, A_PROC, A_OFFERS, A_SME, A_BUDGET, A_AMOUNT, A_LOW, A_HIGH, A_WINNERS, A_DUR, A_START, A_REF, A_LINK = range(19)
@@ -408,6 +414,20 @@ def municipio_valido(c, prov):
 
 
 # ---------------------------------------------------------------- datos
+def claves_dup(r):
+    """Señales de que dos filas son la misma licitación: organismo + título, organismo + plazo + importe, organismo + expediente.
+    Plazo e importe solos no bastan: el mismo día cierran muchas de 30.000 € o 220.000 € de organismos distintos, y sin
+    plazo (sistemas dinámicos) coincidían todas las de 5 millones. Se escondían licitaciones reales y su ficha daba 404."""
+    dia = (r[T_DEADLINE] or '')[:10]
+    org = norm(r[T_BUYER])[:40]
+    claves = {('t', org, re.sub(r'^[0-9/ -]+', '', norm(r[T_TITLE]))[:70])}
+    if importe(r) and dia:
+        claves.add(('v', dia, round(importe(r)), org[:15]))
+    if r[T_REF] and len(r[T_REF]) >= 4:
+        claves.add(('r', org, norm(r[T_REF])))
+    return claves
+
+
 def deduplicar(filas):
     """La misma licitación puede llegar por la Plataforma del Estado, la autonómica y TED, o repetirse al ampliar el plazo.
     Se deja una: la publicada más tarde y, a igualdad, la que trae importe y no viene de TED (trae más datos)."""
@@ -415,13 +435,7 @@ def deduplicar(filas):
     pref = sorted(filas, key=lambda r: ((r[T_PUB] or ''), -fuente.get(r[T_ID][:1], 3), importe(r) > 0), reverse=True)
     vistos, out = set(), []
     for r in pref:
-        dia = (r[T_DEADLINE] or '')[:10]
-        org = norm(r[T_BUYER])[:40]
-        claves = {('t', org, re.sub(r'^[0-9/ -]+', '', norm(r[T_TITLE]))[:70])}
-        if importe(r):
-            claves.add(('v', dia, round(importe(r))))
-        if r[T_REF] and len(r[T_REF]) >= 4:
-            claves.add(('r', org, norm(r[T_REF])))
+        claves = claves_dup(r)
         if claves & vistos:
             continue
         vistos |= claves
@@ -450,6 +464,7 @@ class Datos:
                     r[T_DEADLINE] = ''
             except ValueError:
                 pass
+        self.todas = tenders              # también las copias repetidas: sus fichas viejas redirigen a la que se publica
         self.abiertas = deduplicar([r for r in tenders if not r[T_DEADLINE] or r[T_DEADLINE][:10] >= hoy_s])
         # Archivo de licitaciones ya cerradas (para que su ficha siga existiendo un tiempo)
         ruta_arch = os.path.join(data_dir, '_seo_archivo.json')
@@ -1820,6 +1835,59 @@ def escribir(out, ruta, contenido):
         f.write(contenido)
 
 
+def redireccion(dest, texto='Ir a la página'):
+    """Página que lleva a otra dirección del sitio (GitHub Pages no permite redirecciones de servidor).
+    Google trata la recarga inmediata como una redirección permanente y pasa la página indexada a la nueva."""
+    return (f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>PROPO</title>'
+            f'<link rel="canonical" href="{BASE}{dest}"><meta name="robots" content="noindex">'
+            f'<meta http-equiv="refresh" content="0; url={dest}"><script>location.replace("{dest}"+location.search)</script>'
+            f'</head><body><a href="{dest}">{texto}</a></body></html>')
+
+
+def redirigir_fichas(D, data_dir, out, hoy_s, cuenta, escribe=True):
+    """Fichas de licitación que ya no salen pero son otra copia de una que sí: su dirección redirige a esa.
+    Pasa cuando llega la misma licitación por otra fuente (TED, plataforma autonómica) o con el plazo ampliado
+    (se queda la copia más reciente), cuando cambia el título o cuando la copia vieja desaparece de los datos.
+    Las direcciones publicadas se recuerdan REGISTRO_DIAS en DATA_DIR/_seo_publicadas.json con sus señales de copia."""
+    publicadas = D.abiertas + D.cerradas
+    por_id, por_clave = {}, {}
+    for r in publicadas:                        # primero las abiertas: si hay copia abierta y cerrada, gana la abierta
+        u = url_licitacion(r)
+        por_id[r[T_ID]] = u
+        for k in claves_dup(r):
+            por_clave.setdefault(json.dumps(k, ensure_ascii=False), u)
+    actuales = set(por_id.values())
+
+    ruta_reg = os.path.join(data_dir, '_seo_publicadas.json')
+    try:
+        reg = json.load(open(ruta_reg, encoding='utf8'))
+    except (OSError, ValueError):
+        reg = {}
+    limite = (dt.date.fromisoformat(hoy_s) - dt.timedelta(days=REGISTRO_DIAS)).isoformat()
+    reg = {u: v for u, v in reg.items() if v[1] >= limite}
+    # Las filas que siguen en los datos (incluidas las copias que no se publican) dan sus señales al día.
+    for r in D.todas:
+        u = url_licitacion(r)
+        if u not in actuales:
+            reg[u] = [r[T_ID], hoy_s, [json.dumps(k, ensure_ascii=False) for k in claves_dup(r)]]
+
+    n = 0
+    for u, (ident, _visto, claves) in reg.items():
+        if u in actuales:
+            continue
+        dest = por_id.get(ident) or next((por_clave[k] for k in claves if k in por_clave), None)
+        if dest and dest != u:
+            n += 1
+            if escribe:
+                escribir(out, u, redireccion(dest, 'Ir a la licitación'))
+    for r in publicadas:
+        reg[por_id[r[T_ID]]] = [r[T_ID], hoy_s, [json.dumps(k, ensure_ascii=False) for k in claves_dup(r)]]
+    if escribe:
+        with open(ruta_reg, 'w', encoding='utf8') as f:
+            json.dump(reg, f, ensure_ascii=False, separators=(',', ':'))
+    cuenta[('redirección de ficha', 'es')] += n
+
+
 def main():
     global LANG, D_GLOBAL
     import herramientas
@@ -1874,11 +1942,7 @@ def main():
     # Direcciones cortas (las que salen en los vídeos de YouTube): redirigen a la herramienta, fuera del sitemap
     for corta in ('calculadora-baja-temeraria', 'calculadora-puntos-oferta-economica', 'calculadora-garantias',
                   'checklist-documentacion-licitacion', 'contrato-menor-clasificacion'):
-        dest = f'/herramientas/{corta}/'
-        escribir(out, f'/{corta}/', f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>PROPO</title>'
-                 f'<link rel="canonical" href="{BASE}{dest}"><meta name="robots" content="noindex">'
-                 f'<meta http-equiv="refresh" content="0; url={dest}"><script>location.replace("{dest}"+location.search)</script>'
-                 f'</head><body><a href="{dest}">Ir a la herramienta</a></body></html>')
+        escribir(out, f'/{corta}/', redireccion(f'/herramientas/{corta}/', 'Ir a la herramienta'))
     vistos = Counter(norm(titulo_lic(r[T_TITLE]))[:70] for r in D.abiertas + D.cerradas)
     REPETIDOS.update(k for k, c in vistos.items() if c > 1)
     por_reg = {}
@@ -1900,6 +1964,7 @@ def main():
                 cand += [x for x in D.ab_p.get(p, [])[:40] if x not in cand]
             rel = [x for x in cand if x[T_ID] != r[T_ID]][:6]
             poner(pg_licitacion(D, r, cerrada, rel), lastmod=(r[T_PUB] or hoy_s)[:10], prio='0.3' if cerrada else '0.5', tipo='licitación')
+    redirigir_fichas(D, data_dir, out, hoy_s, cuenta, escribe=solo is None)
     poner(pg_sobre(), prio='0.5', tipo='texto')
     poner(pg_privacidad(), prio='0.2', tipo='texto')
 

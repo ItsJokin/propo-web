@@ -64,8 +64,22 @@ jobs:
         env:
           DATA_DIR: data
 
+      # Las fichas ya publicadas (cerradas y direcciones antiguas) no dependen de la caché: si falta, se toman de la web.
+      # Sin esto, al perderse la caché o reconstruir desde cero, cientos de fichas indexadas en Google daban 404 de golpe.
+      - name: Recuperar el archivo de las páginas para buscadores
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
+        continue-on-error: true
+        run: |
+          mkdir -p data
+          for f in _seo_archivo.json _seo_publicadas.json; do
+            if [ ! -s "data/$f" ]; then
+              curl -sfL --max-time 120 -o "data/$f" "https://propo.es/data/$f" && echo "Recuperado $f de la web" || rm -f "data/$f"
+            fi
+          done
+
       # Páginas públicas para buscadores (propo.es/licitaciones/…): se rehacen con los datos de esta ejecución.
-      # Deja en data/_seo_archivo.json las licitaciones ya cerradas para que su ficha siga publicada unas semanas.
+      # Deja en data/_seo_archivo.json las licitaciones ya cerradas para que su ficha siga publicada unas semanas,
+      # y en data/_seo_publicadas.json las direcciones ya publicadas, para redirigir las que pasan a ser copia de otra.
       - name: Generar páginas de licitaciones
         id: seo
         if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
@@ -86,7 +100,7 @@ jobs:
           cp web/index.html _site/index.html
           cp web/index.html _site/404.html
           if [ -f web/app.enc ]; then cp web/app.enc _site/app.enc; fi   # la web, cifrada
-          rsync -a --exclude '_state.json' --exclude '_borme.json' --exclude '_licitadores.json' --exclude '_seo_archivo.json' data/ _site/data/
+          rsync -a --exclude '_state.json' --exclude '_borme.json' --exclude '_licitadores.json' data/ _site/data/
           if [ -d _seo ]; then cp -r _seo/. _site/; fi   # páginas de licitaciones, sitemap.xml y robots.txt
           cp -r media _site/media   # vídeo de presentación de la pantalla de acceso
           if [ -d paginas ]; then cp -r paginas/. _site/; fi   # páginas sueltas, públicas y sin contraseña (p. ej. propo.es/demoprensa)
