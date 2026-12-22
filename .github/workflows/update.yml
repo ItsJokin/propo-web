@@ -39,6 +39,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # El reloj sustituye en la cola a la ejecución que traía una web nueva, y él solo publica si hay datos nuevos: el 22-dic-2026 la
+      # web se quedó dos horas sin publicar. Cada publicación deja su versión en publicado.txt; si no es esta, se publica.
+      - name: ¿Falta por publicar esta versión?
+        id: web
+        run: |
+          puesta=$(curl -sfL --max-time 30 "https://propo.es/publicado.txt?x=$GITHUB_RUN_ID" | tr -d '[:space:]' || true)
+          if [ "$puesta" = "$GITHUB_SHA" ]; then echo "Ya está publicada."; else echo "Publicada: ${puesta:-ninguna}. Falta $GITHUB_SHA."; echo "pendiente=true" >> "$GITHUB_OUTPUT"; fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -67,7 +75,7 @@ jobs:
       # Las fichas ya publicadas (cerradas y direcciones antiguas) no dependen de la caché: si falta, se toman de la web.
       # Sin esto, al perderse la caché o reconstruir desde cero, cientos de fichas indexadas en Google daban 404 de golpe.
       - name: Recuperar el archivo de las páginas para buscadores
-        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj) || steps.web.outputs.pendiente == 'true'
         continue-on-error: true
         run: |
           mkdir -p data
@@ -82,7 +90,7 @@ jobs:
       # y en data/_seo_publicadas.json las direcciones ya publicadas, para redirigir las que pasan a ser copia de otra.
       - name: Generar páginas de licitaciones
         id: seo
-        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj) || steps.web.outputs.pendiente == 'true'
         continue-on-error: true   # si fallan, la web y los datos se publican igual
         run: python3 scripts/seo/generar.py data _seo
 
@@ -94,7 +102,7 @@ jobs:
           key: data-${{ github.run_id }}
 
       - name: Montar el sitio
-        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj) || steps.web.outputs.pendiente == 'true'
         run: |
           mkdir -p _site
           cp web/index.html _site/index.html
@@ -108,17 +116,18 @@ jobs:
           if git ls-remote --exit-code --heads origin conocimiento >/dev/null 2>&1; then
             git fetch -q --depth 1 origin conocimiento && mkdir -p _site/data/conocimiento && git archive FETCH_HEAD publico | tar -x --strip-components=1 -C _site/data/conocimiento || true
           fi
+          echo "$GITHUB_SHA" > _site/publicado.txt   # qué versión está publicada (lo lee el primer paso)
           touch _site/.nojekyll
           du -sh _site
       - uses: actions/upload-pages-artifact@v3
-        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj) || steps.web.outputs.pendiente == 'true'
         with:
           path: _site
           name: github-pages-${{ github.run_attempt }}   # un nombre por intento: al relanzar no choca con el anterior
           retention-days: 1
       # GitHub a veces tarda unos segundos en «ver» el paquete recién subido: si falla, se espera y se reintenta.
       - id: deploy
-        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj)
+        if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj) || steps.web.outputs.pendiente == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@v4
         with:
