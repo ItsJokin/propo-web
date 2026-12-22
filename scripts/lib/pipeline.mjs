@@ -45,37 +45,55 @@ export function applyEntry(store, p, prefix, day) {
 /**
  * Lee un feed desde el fichero más reciente hacia atrás hasta alcanzar lo ya procesado.
  * `maxFiles` limita el trabajo de una ejecución; `firstRunFiles` es cuánto histórico trae la primera vez; `budgetMs`, lo que se espera
- * como mucho por la fuente entera (la primera vez no hay tope). Si no llega, no se aplica nada y el punto de lectura no se mueve.
+ * como mucho por la fuente entera (la primera vez no hay tope).
+ *
+ * Si no da tiempo a llegar, se guarda lo leído y por dónde iba (`holes`: desde qué fichero y hasta qué fecha falta), y la vuelta siguiente
+ * sigue ahí. La Plataforma no publicó nada del 14 al 22 de diciembre de 2026 y volvió muy lenta: con ocho días por leer y cinco minutos por
+ * vuelta, empezar siempre de cero era no ponerse al día nunca. `seen` recuerda lo ya aplicado para que un estado antiguo no pise al nuevo.
  */
 export async function syncFeed(store, name, { fetchImpl = fetch, maxFiles = 40, firstRunFiles = 20, budgetMs = 5 * 60e3, log = console.log } = {}) {
   const feed = FEEDS[name]; const st = store.state.feeds[name] || {};
   const cursor = st.cursor || ''; const until = cursor ? Date.now() + budgetMs : Infinity;
   const limit = cursor ? maxFiles : firstRunFiles;
-  const pending = []; let url = feed.url; let files = 0; let newest = cursor; let reached = false; let deleted = [];
-  const cond = { etag: st.etag || '', lastModified: st.lastModified || '' };
-  while (url && files < limit) {
-    const xml = await getText(url, fetchImpl, files === 0 ? cond : null, until);
-    if (xml == null) { log(`  ${name}: sin cambios desde la última lectura`); return { ok: true, at: new Date().toISOString(), files: 0, entries: 0, gap: false, feedUpdatedTo: cursor }; }
-    const f = splitFeed(xml); files++;
-    let older = 0;
-    for (const e of f.entries) {
-      const p = parseEntry(e);
-      if (!p.id || !p.updated) continue;
-      if (cursor && p.updated <= cursor) { older++; continue; }
-      pending.push(p);
-      if (p.updated > newest) newest = p.updated;
-    }
-    deleted.push(...f.deleted);
-    log(`  ${name}: fichero ${files} — ${f.entries.length} entradas, ${f.entries.length - older} nuevas`);
-    if (cursor && older > 0) { reached = true; break; }
-    url = f.next;
-  }
+  let files = 0; let entries = 0; let newest = cursor; let slow = null;
+  const cond = { etag: st.etag || '', lastModified: st.lastModified || '' }; const seen = { ...(st.seen || {}) }; const holes = (st.holes || []).map((h) => ({ ...h }));
   const day = today();
-  pending.sort((a, b) => a.updated.localeCompare(b.updated));
-  for (const p of pending) applyEntry(store, p, feed.prefix, day);
-  for (const id of deleted) store.removeTender(`${feed.prefix}:${id}`);
-  store.state.feeds[name] = { cursor: newest, at: new Date().toISOString(), etag: cond.etag, lastModified: cond.lastModified };
-  return { ok: true, at: new Date().toISOString(), files, entries: pending.length, gap: Boolean(cursor) && !reached && files >= limit, feedUpdatedTo: newest };
+  /** Lee desde `from` hacia atrás hasta `to`. Devuelve desde dónde falta por leer, o null si ha llegado. */
+  const walk = async (from, to, head) => {
+    const pending = []; const deleted = []; let url = from; let reached = false;
+    while (url && files < limit) {
+      let xml; try { xml = await getText(url, fetchImpl, head && url === from ? cond : null, until); } catch (e) { if (!files) throw e; slow = e; break; }
+      if (xml == null) return null;   // sin cambios desde la última lectura
+      const f = splitFeed(xml); files++;
+      let older = 0;
+      for (const e of f.entries) {
+        const p = parseEntry(e);
+        if (!p.id || !p.updated) continue;
+        if (to && p.updated <= to) { older++; continue; }
+        pending.push(p);
+        if (p.updated > newest) newest = p.updated;
+      }
+      deleted.push(...f.deleted);
+      log(`  ${name}: fichero ${files} — ${f.entries.length} entradas, ${f.entries.length - older} nuevas`);
+      if (to && older > 0) { reached = true; break; }
+      url = f.next;
+    }
+    pending.sort((a, b) => a.updated.localeCompare(b.updated));
+    for (const p of pending) { if (seen[p.id] >= p.updated) continue; applyEntry(store, p, feed.prefix, day); seen[p.id] = p.updated; entries++; }
+    for (const id of deleted) { if (!head && seen[id]) continue; store.removeTender(`${feed.prefix}:${id}`); seen[id] = newest; }
+    return !reached && to && url ? { next: url, until: to } : null;
+  };
+  // Primero lo más nuevo y después lo que quedó a medias, de más a menos reciente.
+  const left = await walk(feed.url, cursor, true); const todo = [...(left ? [left] : []), ...holes]; const still = [];
+  if (!files && todo.length) log(`  ${name}: sin cambios desde la última lectura; se sigue con lo que faltaba`); else if (!files) log(`  ${name}: sin cambios desde la última lectura`);
+  for (const h of todo) {
+    if (h === left || slow || files >= limit) { still.push(h); continue; }
+    let rest; try { rest = await walk(h.next, h.until, false); } catch (e) { slow = e; rest = h; }   // no ha dado tiempo ni a un fichero
+    if (rest) still.push(rest);
+  }
+  store.state.feeds[name] = { cursor: newest, at: new Date().toISOString(), etag: cond.etag, lastModified: cond.lastModified, ...(still.length ? { holes: still, seen } : {}) };
+  if (still.length) log(`  ${name}: falta lo publicado desde ${still[still.length - 1].until}; se sigue en la próxima vuelta`);
+  return { ok: true, at: new Date().toISOString(), files, entries, gap: false, feedUpdatedTo: newest, ...(still.length ? { behindFrom: still[still.length - 1].until } : {}) };
 }
 
 /** Sustituye las licitaciones abiertas de TED por la lista actual. */
