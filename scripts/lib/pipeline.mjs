@@ -12,21 +12,24 @@ const UA = 'PROPO-data-bot/1.0 (+https://github.com; datos abiertos de contratac
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const today = () => new Date().toISOString().slice(0, 10);
 
-/** Descarga un fichero del feed. Con `cond` (etag / lastModified) devuelve null si no ha cambiado (HTTP 304). */
-async function getText(url, fetchImpl, cond = null, tries = 3) {
+/** Descarga un fichero del feed. Con `cond` (etag / lastModified) devuelve null si no ha cambiado (HTTP 304).
+ *  `until`: a partir de esa hora ya no se insiste. El 22-dic-2026 la Plataforma tardaba minutos en dar cada fichero y la web nueva esperó
+ *  más de un cuarto de hora detrás de los datos: lo que no se ha leído se lee en la vuelta siguiente. */
+async function getText(url, fetchImpl, cond = null, until = Infinity, tries = 3) {
   let last;
   const headers = { 'User-Agent': UA, Accept: 'application/atom+xml, application/xml, */*' };
   if (cond?.etag) headers['If-None-Match'] = cond.etag;
   if (cond?.lastModified) headers['If-Modified-Since'] = cond.lastModified;
   for (let i = 0; i < tries; i++) {
+    const left = until - Date.now(); if (left < 1000) throw new Error('la fuente va muy lenta; se sigue en la próxima vuelta');
     try {
-      const r = await fetchImpl(url, { headers, signal: AbortSignal.timeout(180000) });
+      const r = await fetchImpl(url, { headers, signal: AbortSignal.timeout(Math.min(180000, left)) });
       if (r.status === 304) return null;
       if (r.ok) { if (cond) { cond.etag = r.headers?.get?.('etag') || ''; cond.lastModified = r.headers?.get?.('last-modified') || ''; } return await r.text(); }
       last = new Error(`HTTP ${r.status}`);
       if (r.status === 404) break;
     } catch (e) { last = e; }
-    await sleep(3000 * (i + 1));
+    await sleep(Math.max(0, Math.min(3000 * (i + 1), until - Date.now())));
   }
   throw last;
 }
@@ -41,16 +44,17 @@ export function applyEntry(store, p, prefix, day) {
 
 /**
  * Lee un feed desde el fichero más reciente hacia atrás hasta alcanzar lo ya procesado.
- * `maxFiles` limita el trabajo de una ejecución; `firstRunFiles` es cuánto histórico trae la primera vez.
+ * `maxFiles` limita el trabajo de una ejecución; `firstRunFiles` es cuánto histórico trae la primera vez; `budgetMs`, lo que se espera
+ * como mucho por la fuente entera (la primera vez no hay tope). Si no llega, no se aplica nada y el punto de lectura no se mueve.
  */
-export async function syncFeed(store, name, { fetchImpl = fetch, maxFiles = 40, firstRunFiles = 20, log = console.log } = {}) {
+export async function syncFeed(store, name, { fetchImpl = fetch, maxFiles = 40, firstRunFiles = 20, budgetMs = 5 * 60e3, log = console.log } = {}) {
   const feed = FEEDS[name]; const st = store.state.feeds[name] || {};
-  const cursor = st.cursor || '';
+  const cursor = st.cursor || ''; const until = cursor ? Date.now() + budgetMs : Infinity;
   const limit = cursor ? maxFiles : firstRunFiles;
   const pending = []; let url = feed.url; let files = 0; let newest = cursor; let reached = false; let deleted = [];
   const cond = { etag: st.etag || '', lastModified: st.lastModified || '' };
   while (url && files < limit) {
-    const xml = await getText(url, fetchImpl, files === 0 ? cond : null);
+    const xml = await getText(url, fetchImpl, files === 0 ? cond : null, until);
     if (xml == null) { log(`  ${name}: sin cambios desde la última lectura`); return { ok: true, at: new Date().toISOString(), files: 0, entries: 0, gap: false, feedUpdatedTo: cursor }; }
     const f = splitFeed(xml); files++;
     let older = 0;
