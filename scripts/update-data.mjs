@@ -22,6 +22,9 @@ const KEEP_MONTHS = Number(process.env.KEEP_MONTHS || 24);
 const COMPANIES_EVERY_H = Number(process.env.COMPANIES_EVERY_H || 3);   // fichas de empresa por NIF (data/empresas/)
 const BORME_BACK_DAYS = Number(process.env.BORME_BACK_DAYS || 4);       // días antiguos del BORME por ejecución
 
+// Con una web nueva sin publicar no se espera a una fuente lenta: un minuto cada una, y lo que falte, en la pasada siguiente.
+const FEED_BUDGET = process.env.WEB_PENDIENTE === 'true' ? { budgetMs: 60e3 } : {};
+
 const hoursSince = (iso) => iso ? (Date.now() - new Date(iso).getTime()) / 36e5 : Infinity;
 const log = (...a) => console.log(...a);
 const store = new Store(DATA_DIR);
@@ -31,7 +34,7 @@ for (const name of Object.keys(FEEDS)) {
   if (!SOURCES.includes(name)) continue;
   try {
     log(`→ ${FEEDS[name].label}`);
-    sources[name] = { label: FEEDS[name].label, ...(await syncFeed(store, name, { maxFiles: MAX_FILES, firstRunFiles: FIRST_RUN_FILES, log })) };
+    sources[name] = { label: FEEDS[name].label, ...(await syncFeed(store, name, { maxFiles: MAX_FILES, firstRunFiles: FIRST_RUN_FILES, ...FEED_BUDGET, log })) };
   } catch (e) {
     log(`  ✗ ${name}: ${e.message}`);
     sources[name] = { ...(sources[name] || {}), label: FEEDS[name].label, ok: false, error: String(e.message).slice(0, 200), failedAt: new Date().toISOString() };

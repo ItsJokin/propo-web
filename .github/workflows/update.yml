@@ -71,6 +71,7 @@ jobs:
         run: node --max-old-space-size=5000 scripts/update-data.mjs
         env:
           DATA_DIR: data
+          WEB_PENDIENTE: ${{ steps.web.outputs.pendiente }}   # con una web por publicar, menos espera por cada fuente
 
       # Las fichas ya publicadas (cerradas y direcciones antiguas) no dependen de la caché: si falta, se toman de la web.
       # Sin esto, al perderse la caché o reconstruir desde cero, cientos de fichas indexadas en Google daban 404 de golpe.
