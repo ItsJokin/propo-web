@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01T07:40:54.090Z",
+ "generated": "2027-01-01T20:38:58.352Z",
  "expedientes": 69920,
  "lotesAdjudicados": 109737,
  "porClase": {
@@ -155,7 +155,7 @@
   "scan": 631,
   "dup": 62,
   "error": 350,
-  "formato": 9625
+  "formato": 10560
  },
  "extraccion": {
   "ok": 292,
