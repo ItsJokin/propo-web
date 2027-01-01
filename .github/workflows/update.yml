@@ -80,7 +80,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p data
-          for f in _seo_archivo.json _seo_publicadas.json; do
+          for f in _seo_archivo.json _seo_publicadas.json _seo_fechas.json; do
             if [ ! -s "data/$f" ]; then
               curl -sfL --max-time 120 -o "data/$f" "https://propo.es/data/$f" && echo "Recuperado $f de la web" || rm -f "data/$f"
             fi
@@ -88,7 +88,8 @@ jobs:
 
       # Páginas públicas para buscadores (propo.es/licitaciones/…): se rehacen con los datos de esta ejecución.
       # Deja en data/_seo_archivo.json las licitaciones ya cerradas para que su ficha siga publicada unas semanas,
-      # y en data/_seo_publicadas.json las direcciones ya publicadas, para redirigir las que pasan a ser copia de otra.
+      # y en data/_seo_publicadas.json las direcciones ya publicadas, para redirigir las que pasan a ser copia de otra,
+      # y en data/_seo_fechas.json cuándo cambió cada página, para no decir a Google que todas han cambiado hoy.
       - name: Generar páginas de licitaciones
         id: seo
         if: steps.data.outputs.changed == 'true' || (github.event_name != 'schedule' && !inputs.reloj) || steps.web.outputs.pendiente == 'true'

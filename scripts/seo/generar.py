@@ -16,7 +16,8 @@
 
 Uso: python3 scripts/seo/generar.py DATA_DIR OUT_DIR [--solo ruta1,ruta2]   (--solo: escribe solo esas rutas)
 El archivo de licitaciones cerradas se guarda en DATA_DIR/_seo_archivo.json, y las direcciones de ficha ya publicadas,
-en DATA_DIR/_seo_publicadas.json. Los dos se publican en /data/ para recuperarlos si se pierde la caché del robot.
+en DATA_DIR/_seo_publicadas.json; cuándo cambió cada página, en DATA_DIR/_seo_fechas.json (fechas.py).
+Los tres se publican en /data/ para recuperarlos si se pierde la caché del robot.
 
 Una ficha que deja de salir porque es otra copia de la misma licitación (llegó también por TED o por la plataforma
 autonómica, se amplió el plazo, cambió el título) no da 404: su dirección redirige a la ficha que sí sale.
@@ -29,6 +30,7 @@ from catalogo import SECTORES, PROVINCIAS, COMUNIDADES
 from idiomas import (REGIONES, LOCALE, NOMBRE_IDIOMA, SECTORES_CA, SECTORES_EU, PROVINCIAS_CA, PROVINCIAS_EU, INESIVO_EU,
                      GENITIVO_EU, COMUNIDADES_CA, COMUNIDADES_EU, PLATAFORMA_CA, MESES_CA, MESES_CA_L, ca_a, ca_de)
 from recursos import CSS, JS
+from fechas import MARCA, Fechas, poner_fecha
 
 BASE = 'https://propo.es'
 WAITLIST = 'https://formsubmit.co/ajax/425c43fd10ad019d95c18d703d32ca8e'
@@ -523,7 +525,7 @@ class Datos:
                 if p:
                     provs[k][p] += 1
         self.orgs = {}
-        for k in set(self.org_adj) | set(self.org_ab):
+        for k in sorted(set(self.org_adj) | set(self.org_ab)):   # ordenado: si no, las listas salen distintas cada vez
             if len(self.org_adj[k]) + len(self.org_ab[k]) >= MIN_ORG:
                 nombre = max(nombres[k].items(), key=lambda x: (x[1], not x[0].isupper(), x[0]))[0]
                 p = provs[k].most_common(1)[0][0] if provs[k] else None
@@ -552,7 +554,7 @@ class Datos:
                     mnombres[k][c] += 1
         # Un mismo nombre en varias provincias: si una de ellas es residual (<30 % de la principal), es un error de NUTS y se fusiona
         por_slug, alias = defaultdict(list), {}
-        for k in set(self.mun_ab) | set(self.mun_adj):
+        for k in sorted(set(self.mun_ab) | set(self.mun_adj)):
             por_slug[k[0]].append(k)
         for s_, ks in por_slug.items():
             if len(ks) > 1:
@@ -564,7 +566,7 @@ class Datos:
                         self.mun_adj[ks[0]] += self.mun_adj.pop(k, [])
                         mnombres[ks[0]].update(mnombres.pop(k, {}))
                         alias[k] = ks[0]
-        validos = [k for k in set(self.mun_ab) | set(self.mun_adj) if k[0] and len(self.mun_ab[k]) + len(self.mun_adj[k]) >= MIN_MUN]
+        validos = [k for k in sorted(set(self.mun_ab) | set(self.mun_adj)) if k[0] and len(self.mun_ab[k]) + len(self.mun_adj[k]) >= MIN_MUN]
         repes = Counter(k[0] for k in validos)
         self.muns = {}
         for k in validos:
@@ -687,7 +689,7 @@ def pagina(titulo, descripcion, ruta, cuerpo, migas, extra_ld=(), indexar=True, 
     """alternas: idiomas en que existe la misma página (misma ruta con prefijo /ca o /eu)."""
     url = BASE + ruta
     ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titulo, 'url': url, 'description': descripcion,
-           'inLanguage': f'{LANG}-ES', 'dateModified': cambiado or dt.date.today().isoformat(), 'publisher': ORG,
+           'inLanguage': f'{LANG}-ES', 'dateModified': cambiado or MARCA, 'publisher': ORG,
            'breadcrumb': {'@type': 'BreadcrumbList', 'itemListElement': [
                {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': BASE + u} for i, (n, u) in enumerate(migas)]}},
           *[dict(x, **{'@context': 'https://schema.org'}) for x in extra_ld]]
@@ -1909,8 +1911,13 @@ def main():
     hoy_s = hoy.isoformat()
     cuenta = Counter()
 
-    def poner(ruta_doc, lastmod=hoy_s, prio='0.6', tipo=''):
+    fechas = Fechas(data_dir, hoy_s)
+
+    def poner(ruta_doc, lastmod=None, prio='0.6', tipo=''):
         ruta, doc = ruta_doc
+        if lastmod is None:             # las fichas llevan la de su anuncio; las demás, la del día en que cambiaron
+            lastmod = fechas.de(ruta, doc)
+        doc = poner_fecha(doc, lastmod)
         mapa.append((ruta, lastmod, prio))
         cuenta[(tipo, LANG)] += 1
         if solo is None or ruta in solo:
@@ -1966,20 +1973,22 @@ def main():
             if len(cand) < 7 and p:
                 cand += [x for x in D.ab_p.get(p, [])[:40] if x not in cand]
             rel = [x for x in cand if x[T_ID] != r[T_ID]][:6]
-            poner(pg_licitacion(D, r, cerrada, rel), lastmod=(r[T_PUB] or hoy_s)[:10], prio='0.3' if cerrada else '0.5', tipo='licitación')
+            poner(pg_licitacion(D, r, cerrada, rel), lastmod=(r[T_PUB] or '')[:10], prio='0.3' if cerrada else '0.5', tipo='licitación')
     redirigir_fichas(D, data_dir, out, hoy_s, cuenta, escribe=solo is None)
     poner(pg_sobre(), prio='0.5', tipo='texto')
     poner(pg_privacidad(), prio='0.2', tipo='texto')
 
     if solo is None:
+        portada = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'web', 'index.html')
+        with open(portada, encoding='utf8') as f:
+            mapa.insert(0, ('/', fechas.de('/', f.read()), '1.0'))
+        fechas.guardar()
         partes = [mapa[i:i + 40000] for i in range(0, len(mapa), 40000)]
         for n, parte in enumerate(partes, 1):
             with open(os.path.join(out, f'sitemap-{n}.xml'), 'w', encoding='utf8') as f:
                 f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-                if n == 1:
-                    f.write(f'<url><loc>{BASE}/</loc><lastmod>{hoy_s}</lastmod><priority>1.0</priority></url>\n')
                 for ruta, lm, pr in parte:
-                    f.write(f'<url><loc>{BASE}{html.escape(ruta)}</loc><lastmod>{lm}</lastmod><priority>{pr}</priority></url>\n')
+                    f.write(f'<url><loc>{BASE}{html.escape(ruta)}</loc>{f'<lastmod>{lm}</lastmod>' if lm else ''}<priority>{pr}</priority></url>\n')
                 f.write('</urlset>\n')
         with open(os.path.join(out, 'sitemap.xml'), 'w', encoding='utf8') as f:
             f.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -1987,7 +1996,7 @@ def main():
                     + '</sitemapindex>\n')
         with open(os.path.join(out, 'robots.txt'), 'w', encoding='utf8') as f:
             f.write(f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /app.enc\n\nSitemap: {BASE}/sitemap.xml\n')
-    print(f'{len(mapa)} páginas (+ portada):')
+    print(f'{len(mapa)} páginas:')
     for (tipo, lang), n in sorted(cuenta.items()):
         print(f'  {tipo:20} {lang}  {n}')
 

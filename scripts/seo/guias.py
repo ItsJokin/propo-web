@@ -47,7 +47,7 @@ def _mas(g, actual):
 
 def _articulo_ld(g, ruta, titulo, desc):
     return {'@type': 'Article', 'headline': titulo, 'description': desc, 'url': g.BASE + ruta, 'inLanguage': 'es-ES',
-            'author': g.ORG, 'publisher': g.ORG, 'dateModified': g.dt.date.today().isoformat(),
+            'author': g.ORG, 'publisher': g.ORG, 'dateModified': g.MARCA,
             'image': g.BASE + '/licitaciones/og.png'}
 
 
