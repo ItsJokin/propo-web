@@ -90,7 +90,8 @@ export function tedAward(n) {
   row[A.cpv] = String(list(n['main-classification-proc'])[0] || list(n['classification-cpv'])[0] || ''); row[A.nuts] = nutsOf(n);
   row[A.nature] = NATURE[spa(n['contract-nature-main-proc'])] || ''; row[A.proc] = TED_PROC[spa(n['procedure-type'])] || '';
   row[A.offers] = avg('tenders') ?? 0; row[A.sme] = avg('t-sme') ?? -1; row[A.budget] = 0;
-  row[A.amount] = tope > 0 && total >= tope * 0.999 ? (sum < tope ? sum : 0) : total || sum;
+  // También sin decir el tope: un total de más de tres veces la suma de las ofertas ganadoras es el del acuerdo entero.
+  row[A.amount] = tope > 0 && total >= tope * 0.999 ? (sum < tope ? sum : 0) : sum > 0 && total > 3 * sum ? sum : total || sum;
   row[A.low] = low.length === 1 ? low[0] : 0; row[A.high] = high.length === 1 ? high[0] : 0; row[A.winners] = [];
   row[A.dur] = durMonths(n); row[A.start] = ''; row[A.ref] = clean(spa(n['internal-identifier-proc']), 60); row[A.link] = '';
   return { row, buyer: clean(spa(n['buyer-name']), 140), winners };

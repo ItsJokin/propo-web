@@ -9,6 +9,12 @@ import fs from 'fs';
 import path from 'path';
 import { T, A, partitionOf } from '../../shared/schema.mjs';
 
+/**
+ * Un importe imposible es una errata del anuncio (el servicio contra incendios de 2026 salía por 44.955 millones: sobran tres ceros) y vale como
+ * «no consta»: más de diez veces el presupuesto o, sin presupuesto, más de 5.000 millones (el mayor contrato real de España ronda los 4.300).
+ */
+export const badAmount = (row) => (row[A.budget] > 0 ? row[A.amount] > 10 * row[A.budget] : row[A.amount] > 5e9);
+
 const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
 const writeJson = (file, value) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(value)); };
 
@@ -82,6 +88,7 @@ export class Store {
   }
   upsertAward({ row, buyer, winners, approx }) {
     if (!row[A.date] || !/^\d{4}-\d\d-\d\d$/.test(row[A.date])) return;
+    if (badAmount(row)) row[A.amount] = 0;
     this.locate(); const old = this.where.get(row[A.id]);
     if (approx && old) { const o = this.part(old); const r = o.rows[o.byId.get(row[A.id])]; if (r && r[A.date] < row[A.date]) row[A.date] = r[A.date]; }   // la fecha de actualización solo puede alejarse de la real
     if (row[A.date] < this.minDate) { this.removeAward(row[A.id]); return; }   // contratos de hace años cuya ficha se ha tocado ahora
@@ -115,6 +122,7 @@ export class Store {
     for (const key of new Set(this.where.values())) {
       const p = this.part(key);
       for (const r of p.rows) {
+        if (badAmount(r)) { r[A.amount] = 0; this.dirty.add(key); }   // las guardadas antes de esta regla
         const nifs = [...new Set((r[A.winners] || []).map((i) => p.winners[i]?.[1]).filter(Boolean))].sort(); if (!nifs.length) continue;
         const x = { id: r[A.id], ref: ref(r[A.ref]), nifs, amount: Math.round(r[A.amount] || 0), at: Date.parse(r[A.date]) };
         if (x.id.startsWith('t:')) ted.push(x);

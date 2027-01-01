@@ -31,6 +31,7 @@ const log = (...a) => console.log(...a);
 const store = new Store(DATA_DIR); store.minDate = monthsBack(KEEP_MONTHS);
 const sources = { ...(store.meta.sources || {}) };
 let tedAwards = false;
+const TED_RULES = 2;   // súbelo al cambiar cómo se interpreta una adjudicación de TED (tedAward)
 
 for (const name of Object.keys(FEEDS)) {
   if (!SOURCES.includes(name)) continue;
@@ -50,10 +51,16 @@ if (SOURCES.includes('ted')) {
       log('→ TED: licitaciones abiertas');
       sources.ted = { label, ...(await syncTedTenders(store, { log })) };
     }
-    if (hoursSince(store.state.ted.awardsAt) >= TED_AWARDS_EVERY_H) {
+    if (hoursSince(store.state.ted.awardsAt) >= TED_AWARDS_EVERY_H || store.state.ted.rules !== TED_RULES) {
       log('→ TED: adjudicaciones recientes');
-      const from = new Date(); from.setUTCDate(from.getUTCDate() - 45);
-      const n = await syncTedAwards(store, ymd(from), ymd(new Date()), { log });
+      // Lo normal son los últimos 45 días. Si cambian las reglas con las que se leen (TED_RULES), se releen todos los meses guardados, uno a uno.
+      let n = 0; const all = store.state.ted.rules !== TED_RULES;
+      for (let i = all ? KEEP_MONTHS : 0; i >= 0; i--) {
+        const from = new Date(); const to = new Date();
+        if (all) { from.setUTCDate(1); from.setUTCMonth(from.getUTCMonth() - i); to.setTime(from.getTime()); to.setUTCMonth(to.getUTCMonth() + 1); to.setUTCDate(0); } else from.setUTCDate(from.getUTCDate() - 45);
+        n += await syncTedAwards(store, ymd(from), ymd(to), { log });
+      }
+      store.state.ted.rules = TED_RULES;
       store.state.ted.awardsAt = new Date().toISOString(); tedAwards = true;
       sources.ted = { ...(sources.ted || { label }), ok: true, awardsAt: store.state.ted.awardsAt, awardsRead: n };
     }

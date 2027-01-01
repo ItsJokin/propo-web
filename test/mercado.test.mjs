@@ -43,6 +43,7 @@ assert.ok(!/Ana|Luis|12345678|87654321/.test(JSON.stringify(r)), 'las personas f
 const ted = (o) => tedAward({ 'publication-number': '5-2026', 'winner-name': { spa: ['Empresa SL'] }, 'winner-identifier': [X], 'winner-decision-date': ['2026-03-06'], 'main-classification-proc': ['90911200'], 'internal-identifier-proc': 'EXP/2026/77', ...o }).row[A.amount];
 assert.equal(ted({ 'total-value': '17424000000', 'result-framework-maximum-value-notice': '316800000', 'tender-value': ['0', '0'] }), 0);
 assert.equal(ted({ 'result-value-notice': '4010802463.28', 'result-framework-maximum-value-notice': '4010802463.28', 'tender-value': ['1941705.73'] }), 1941705.73);
+assert.equal(ted({ 'total-value': '4643648520', 'tender-value': ['9535350', '2791470'] }), 12326820, 'sin tope declarado, tampoco vale el total del acuerdo');
 assert.equal(ted({ 'result-value-notice': '500' }), 500); assert.equal(ted({ 'total-value': '300', 'result-framework-maximum-value-notice': '9000' }), 300);
 
 // Almacén.
@@ -63,6 +64,12 @@ const t = (id, o) => s.upsertAward(tedAward({ 'publication-number': id, 'winner-
 t('10-2026', { 'internal-identifier-proc': 'EXP 2026-77', 'total-value': '999' }); t('11-2026', { 'total-value': '800' });
 t('12-2026', { 'internal-identifier-proc': 'OTRO-9999', 'total-value': '999' }); t('13-2026', { 'internal-identifier-proc': 'EXP/2026/77', 'winner-identifier': [Y], 'total-value': '7' });
 assert.equal(s.dedupeAwards(), 2); assert.deepEqual([...s.where.keys()].filter((k) => k[0] === 't').sort(), ['t:12-2026', 't:13-2026'], 'solo se retira la que es la misma');
+// Importes imposibles: no constan. También los que ya estaban guardados.
+t('20-2026', { 'result-value-notice': '44955000000' }); const at = (id) => { const p = s.part(s.where.get(id)); return p.rows[p.byId.get(id)]; };
+assert.equal(at('t:20-2026')[A.amount], 0); t('21-2026', { 'result-value-notice': '4302000000', 'winner-identifier': ['B33333333'] }); assert.equal(at('t:21-2026')[A.amount], 4302000000, 'un contrato enorme pero real se queda');
+put({ id: '5', notice: '2026-03-05', results: [{ nif: Y, amount: 2358000 }] }); assert.equal(at('a:5#0')[A.amount], 0, 'más de diez veces el presupuesto');
+put({ id: '6', notice: '2026-03-05', results: [{ nif: Y, amount: 3000 }] }); assert.equal(at('a:6#0')[A.amount], 3000);
+at('t:20-2026')[A.amount] = 31e9; s.dedupeAwards(); assert.equal(at('t:20-2026')[A.amount], 0);
 assert.ok([...s.parts.values()].every((p) => p.rows.every((row, i) => p.byId.get(row[A.id]) === i)), 'el índice cuadra con las filas');
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('bien — adjudicaciones: enlaces, fechas, ganadores, importes y repetidas');
