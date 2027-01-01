@@ -28,8 +28,9 @@ const feedBudget = (name) => (process.env.WEB_PENDIENTE === 'true' ? { budgetMs:
 
 const hoursSince = (iso) => iso ? (Date.now() - new Date(iso).getTime()) / 36e5 : Infinity;
 const log = (...a) => console.log(...a);
-const store = new Store(DATA_DIR);
+const store = new Store(DATA_DIR); store.minDate = monthsBack(KEEP_MONTHS);
 const sources = { ...(store.meta.sources || {}) };
+let tedAwards = false;
 
 for (const name of Object.keys(FEEDS)) {
   if (!SOURCES.includes(name)) continue;
@@ -53,7 +54,7 @@ if (SOURCES.includes('ted')) {
       log('→ TED: adjudicaciones recientes');
       const from = new Date(); from.setUTCDate(from.getUTCDate() - 45);
       const n = await syncTedAwards(store, ymd(from), ymd(new Date()), { log });
-      store.state.ted.awardsAt = new Date().toISOString();
+      store.state.ted.awardsAt = new Date().toISOString(); tedAwards = true;
       sources.ted = { ...(sources.ted || { label }), ok: true, awardsAt: store.state.ted.awardsAt, awardsRead: n };
     }
   } catch (e) {
@@ -65,6 +66,8 @@ if (SOURCES.includes('ted')) {
 store.pruneTenders(today());
 const dup = dedupeTenders(store);
 store.prune(monthsBack(KEEP_MONTHS));
+// Cada tres horas (antes de rehacer las fichas) o cuando TED trae adjudicaciones: repasarlas todas en cada vuelta no hace falta.
+if (tedAwards || hoursSince(store.state.companiesAt) >= COMPANIES_EVERY_H) log(`Adjudicaciones repetidas en TED retiradas: ${store.dedupeAwards()}`);
 // BORME (Registro Mercantil) y fichas de empresa por NIF. Fallan por separado: no frenan las licitaciones.
 if (SOURCES.includes('borme')) {
   const label = 'BORME (Registro Mercantil)';

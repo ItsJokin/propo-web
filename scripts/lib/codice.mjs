@@ -21,6 +21,9 @@ const months = (xml) => {
   return Math.round((m[1] === 'ANN' ? v * 12 : m[1] === 'DAY' ? v / 30 : v) * 10) / 10;
 };
 
+/** Una fecha creíble «AAAA-MM-DD» (hay anuncios con el año 1 o el 2206), o ''. */
+export const realDate = (s) => (/^20\d\d-\d\d-\d\d$/.test(s) && s <= new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) ? s : '');
+
 /** Divide un fichero ATOM en entradas, borrados y el enlace al fichero anterior. */
 export function splitFeed(xml) {
   const entries = xml.split('<entry').slice(1).map((x) => x.slice(x.indexOf('>') + 1).split('</entry>')[0]);
@@ -58,7 +61,8 @@ export function parseEntry(e) {
     const smeOffers = clean(tag(r, 'cbc:SMEsReceivedTenderQuantity'));
     return {
       code: clean(tag(r, 'cbc:ResultCode')),
-      date: clean(tag(r, 'cbc:AwardDate')).slice(0, 10),
+      date: realDate(clean(tag(r, 'cbc:AwardDate')).slice(0, 10)),
+      contractDate: realDate(clean(tag(tag(r, 'cac:Contract'), 'cbc:IssueDate')).slice(0, 10)),
       offers: parseInt(clean(tag(r, 'cbc:ReceivedTenderQuantity')), 10) || 0,
       smeOffers: smeOffers === '' ? -1 : parseInt(smeOffers, 10) || 0,
       low: num(tag(r, 'cbc:LowerTenderAmount')), high: num(tag(r, 'cbc:HigherTenderAmount')),
@@ -68,6 +72,9 @@ export function parseEntry(e) {
       winner: win ? { name: clean(tag(tag(win, 'cac:PartyName'), 'cbc:Name'), 140), id: clean(tag(tag(win, 'cac:PartyIdentification'), 'cbc:ID'), 20), sme: sme === 'true' ? 1 : sme === 'false' ? 0 : -1 } : null,
     };
   });
+  // Anuncios oficiales con su fecha: las plataformas autonómicas no rellenan la fecha de adjudicación, pero sí la de su anuncio.
+  const notices = all(e, 'cac-place-ext:ValidNoticeInfo').map((v) => [clean(tag(v, 'cbc-place-ext:NoticeTypeCode')), (v.match(/IssueDate[^>]*>\s*([\d-]{10})/) || [])[1] || '']);
+  const noticeDate = (code) => notices.filter((n) => n[0] === code).map((n) => realDate(n[1])).filter(Boolean).sort()[0] || '';
   const qual = tag(rest, 'cac:TendererQualificationRequest');
   const reqs = [
     ...all(qual, 'cac:TechnicalEvaluationCriteria').map((x) => clean(tag(x, 'cbc:Description'), 320)),
@@ -93,7 +100,7 @@ export function parseEntry(e) {
     crit: all(rest, 'cac:AwardingCriteria').map((c) => [clean(tag(c, 'cbc:AwardingCriteriaTypeCode'), 6) || 'OBJ', clean(tag(c, 'cbc:Description'), 160), parseFloat(clean(tag(c, 'cbc:WeightNumeric'))) || 0]).filter((c) => c[1]).filter((c, i, a) => a.findIndex((x) => x[0] === c[0] && x[1] === c[1] && x[2] === c[2]) === i).slice(0, 24),
     reqs: [...new Set(reqs)].slice(0, 16),
     docs: [...docsOf('cac:LegalDocumentReference', 'pcap'), ...docsOf('cac:TechnicalDocumentReference', 'ppt'), ...docsOf('cac:AdditionalDocumentReference', 'otro')].slice(0, 12),
-    lots, results,
+    lots, results, awardNotice: noticeDate('DOC_CAN_ADJ'), contractNotice: noticeDate('DOC_FORM'),
   };
 }
 
@@ -110,25 +117,38 @@ export function tenderRow(p, prefix, today) {
   return row;
 }
 
-/** Adjudicaciones de una entrada: una por lote con adjudicatario. Devuelve objetos {row, buyer, winner}. */
+/**
+ * Filas de adjudicación (formato A) de una entrada: una por lote adjudicado, con todos sus ganadores. Un acuerdo marco tiene varios por lote:
+ * antes cada uno borraba al anterior y se perdía un 15 %. Si cada uno lleva su importe, se suman; si repiten el mismo, es el del lote.
+ * Fecha: la de adjudicación; si no consta, la del anuncio de adjudicación, la del contrato o la del anuncio de formalización. Solo si no hay
+ * ninguna, el día en que se actualizó la ficha (`approx`), que puede ser años después.
+ */
 export function awardRows(p, prefix) {
-  const out = [];
-  const single = p.lots.length === 0;
+  const lots = new Map();
   for (const r of p.results) {
     if (!r.winner || !r.winner.name || !['2', '8', '9'].includes(r.code)) continue;
-    const lot = p.lots.find((l) => l.id === r.lot);
-    const date = r.date || p.updated.slice(0, 10);
+    const k = r.lot || '0'; if (!lots.has(k)) lots.set(k, []); lots.get(k).push(r);
+  }
+  const out = [];
+  for (const [k, rs] of lots) {
+    const lot = p.lots.find((l) => l.id === rs[0].lot);
+    const first = (f) => rs.map((r) => r[f]).find(Boolean) || '';
+    const real = first('date') || p.awardNotice || first('contractDate') || p.contractNotice;
+    const by = new Map();   // ganador → [identidad, importe]; si uno sale dos veces, vale lo último
+    for (const r of rs) { const [name, nif] = winnerIdentity(r.winner.name, r.winner.id); by.set(nif || `${name}|${r.winner.name.toLowerCase()}`, [[name, nif, r.winner.sme], r.amount]); }
+    const amounts = [...by.values()].map((x) => x[1]).filter((x) => x > 0);
+    const winners = []; for (const [w] of by.values()) if (!winners.some((x) => x[0] === w[0] && x[1] === w[1])) winners.push(w);
     const row = [];
-    row[A.id] = `${prefix}:${p.id}#${r.lot || '0'}`; row[A.date] = date;
+    row[A.id] = `${prefix}:${p.id}#${k}`; row[A.date] = real || p.updated.slice(0, 10);
     row[A.title] = lot && lot.name && lot.name !== p.title ? `${p.title} — ${lot.name}`.slice(0, 220) : p.title;
     row[A.buyer] = -1; row[A.cpv] = (lot && lot.cpv) || p.cpv[0] || ''; row[A.nuts] = p.nuts; row[A.nature] = p.nature; row[A.proc] = p.proc;
-    row[A.offers] = r.offers; row[A.sme] = r.smeOffers;
-    row[A.budget] = lot ? lot.budget : single ? p.budget : 0;
-    row[A.amount] = r.amount; row[A.low] = r.low; row[A.high] = r.high; row[A.winners] = [];
-    row[A.dur] = p.dur; row[A.start] = r.start; row[A.ref] = p.ref;
-    row[A.link] = (p.url.match(/[?&]idEvl=([^&]+)/) || [])[1] || '';
-    const [name, nif] = winnerIdentity(r.winner.name, r.winner.id);
-    out.push({ row, buyer: p.buyer, winners: [[name, nif, r.winner.sme]] });
+    row[A.offers] = Math.max(...rs.map((r) => r.offers)); row[A.sme] = Math.max(...rs.map((r) => r.smeOffers));
+    row[A.budget] = lot ? lot.budget || (p.lots.length === 1 ? p.budget : 0) : p.lots.length === 0 ? p.budget : 0;
+    row[A.amount] = new Set(amounts).size <= 1 ? amounts[0] || 0 : Math.round(amounts.reduce((a, b) => a + b, 0) * 100) / 100;
+    row[A.low] = rs[0].low; row[A.high] = rs[0].high; row[A.winners] = [];
+    row[A.dur] = p.dur; row[A.start] = first('start'); row[A.ref] = p.ref;
+    row[A.link] = (p.url.match(/[?&]idEvl=([^&]+)/) || [])[1] || (/^https?:\/\//.test(p.url) ? p.url : '');
+    out.push({ row, buyer: p.buyer, winners, ...(real ? {} : { approx: true }) });
   }
   return out;
 }

@@ -1,5 +1,7 @@
-# Carga inicial del histórico: se lanza a mano una vez (pestaña Actions → «PROPO · histórico» → Run workflow).
-# Descarga los ficheros mensuales de datos abiertos de la Plataforma y los meses de TED que se pidan.
+# Histórico de adjudicaciones del apartado Mercado: hasta 24 meses, sin contratos menores. Se lanza a mano (pestaña Actions →
+# «PROPO · histórico» → Run workflow) o al cambiar este archivo.
+# Primero lee cada mes por separado, con el robot en marcha; solo al unirlos lo para unos minutos. El resultado queda en la caché de
+# datos y lo publica la siguiente ejecución de update.yml.
 name: PROPO · histórico
 
 on:
@@ -7,35 +9,93 @@ on:
     inputs:
       months:
         description: 'Meses de histórico (1–24)'
-        default: '12'
+        default: '24'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backfill.yml']
 
 permissions:
   contents: read
 
-concurrency:
-  group: propo-data
-  cancel-in-progress: false
-
 jobs:
-  backfill:
+  meses:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    outputs:
+      lista: ${{ steps.m.outputs.lista }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node test/mercado.test.mjs
+      # El mes en curso no: la Plataforma aún no lo ha cerrado y lo lee el robot.
+      - id: m
+        env:
+          MONTHS: ${{ inputs.months || '24' }}
+        run: |
+          node -e '
+            const n = Math.max(1, Math.min(24, Number(process.env.MONTHS) || 24)); const out = [];
+            for (let i = 1; i <= n; i++) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); out.push(d.toISOString().slice(0, 7)); }
+            console.log("lista=" + JSON.stringify(out));
+          ' >> "$GITHUB_OUTPUT"
+
+  leer:
+    needs: meses
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4   # sin cargar más a la Plataforma del Estado
+      matrix:
+        mes: ${{ fromJSON(needs.meses.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --max-old-space-size=5500 scripts/backfill-leer.mjs
+        env:
+          MONTH: ${{ matrix.mes }}
+          OUT: historico
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historico-${{ matrix.mes }}
+          path: historico
+          retention-days: 3
+
+  # Solo si se han leído todos los meses: si falta uno, se relanza ese («Re-run failed jobs») y esto sigue después.
+  unir:
+    needs: leer
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: propo-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: historico-*
+          path: historico
+          merge-multiple: true
       - uses: actions/cache/restore@v4
         with:
           path: data
-          key: data-${{ github.run_id }}
+          key: data-${{ github.run_id }}-h${{ github.run_attempt }}
           restore-keys: data-
-      - name: Cargar histórico
-        run: node --max-old-space-size=5500 scripts/backfill.mjs
+      - name: Si no hay caché, partir de lo publicado
+        env:
+          PAGES_URL: https://propo.es
+        run: node scripts/seed-from-site.mjs
+      - run: node --max-old-space-size=12000 scripts/backfill-unir.mjs
         env:
           DATA_DIR: data
-          MONTHS: ${{ inputs.months }}
+          IN: historico
+      - run: du -sh data data/awards
       - uses: actions/cache/save@v4
         with:
           path: data
-          key: data-${{ github.run_id }}
+          key: data-${{ github.run_id }}-h${{ github.run_attempt }}

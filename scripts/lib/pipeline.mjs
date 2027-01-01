@@ -39,7 +39,8 @@ export function applyEntry(store, p, prefix, day) {
   const id = `${prefix}:${p.id}`;
   const row = tenderRow(p, prefix, day);
   if (row) store.upsertTender(row); else store.removeTender(id);
-  for (const a of awardRows(p, prefix)) store.upsertAward(a);
+  // Con resultado pero sin ganador (desierto, renuncia), lo que hubiera de antes se retira. Sin ningún resultado no se toca nada.
+  if (p.results.length) store.replaceEntry(id, awardRows(p, prefix));
 }
 
 /**

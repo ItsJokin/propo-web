@@ -6,7 +6,7 @@ const SEARCH = 'https://api.ted.europa.eu/v3/notices/search';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const TENDER_FIELDS = ['publication-number', 'notice-title', 'title-proc', 'buyer-name', 'buyer-city', 'classification-cpv', 'main-classification-proc', 'publication-date', 'deadline-receipt-tender-date-lot', 'deadline-receipt-tender-time-lot', 'estimated-value-proc', 'estimated-value-lot', 'place-of-performance', 'buyer-country-sub', 'contract-nature-main-proc', 'procedure-type', 'description-proc', 'internal-identifier-proc', 'duration-period-value-lot', 'duration-period-unit-lot', 'document-url-lot'];
-export const AWARD_FIELDS = ['publication-number', 'title-proc', 'buyer-name', 'classification-cpv', 'main-classification-proc', 'publication-date', 'winner-name', 'winner-identifier', 'winner-size', 'tender-value', 'tender-value-lowest', 'tender-value-highest', 'received-submissions-type-val', 'received-submissions-type-code', 'result-value-notice', 'total-value', 'place-of-performance', 'buyer-country-sub', 'contract-nature-main-proc', 'winner-decision-date', 'contract-conclusion-date', 'duration-period-value-lot', 'duration-period-unit-lot', 'procedure-type', 'internal-identifier-proc'];
+export const AWARD_FIELDS = ['publication-number', 'title-proc', 'buyer-name', 'classification-cpv', 'main-classification-proc', 'publication-date', 'winner-name', 'winner-identifier', 'winner-size', 'tender-value', 'tender-value-lowest', 'tender-value-highest', 'received-submissions-type-val', 'received-submissions-type-code', 'result-value-notice', 'total-value', 'result-framework-maximum-value-notice', 'place-of-performance', 'buyer-country-sub', 'contract-nature-main-proc', 'winner-decision-date', 'contract-conclusion-date', 'duration-period-value-lot', 'duration-period-unit-lot', 'procedure-type', 'internal-identifier-proc'];
 
 /** Texto en español de un campo multilingüe de TED. */
 export const spa = (v) => v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? spa(v[0]) : spa(v.spa ?? v.eng ?? Object.values(v)[0]);
@@ -79,6 +79,10 @@ export function tedAward(n) {
   const avg = (code) => { const xs = codes.map((c, i) => c === code ? vals[i] : null).filter((x) => x != null); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
   const tv = list(n['tender-value']).map(money).filter(Boolean);
   const low = list(n['tender-value-lowest']).map(money).filter(Boolean); const high = list(n['tender-value-highest']).map(money).filter(Boolean);
+  // En un acuerdo marco, el total del anuncio suele ser el tope de todo el acuerdo (o ese tope multiplicado por las empresas), no lo adjudicado:
+  // 25 anuncios así sumaban el 62 % del importe de Mercado. Ahí valen las ofertas ganadoras y, si no constan, no hay importe.
+  const total = money(n['result-value-notice']) || money(n['total-value']); const tope = money(list(n['result-framework-maximum-value-notice'])[0]);
+  const sum = Math.round(tv.reduce((a, b) => a + b, 0) * 100) / 100;
   const id = String(n['publication-number']);
   const row = [];
   row[A.id] = `t:${id}`; row[A.date] = day(list(n['winner-decision-date'])[0] || list(n['contract-conclusion-date'])[0] || n['publication-date']);
@@ -86,7 +90,7 @@ export function tedAward(n) {
   row[A.cpv] = String(list(n['main-classification-proc'])[0] || list(n['classification-cpv'])[0] || ''); row[A.nuts] = nutsOf(n);
   row[A.nature] = NATURE[spa(n['contract-nature-main-proc'])] || ''; row[A.proc] = TED_PROC[spa(n['procedure-type'])] || '';
   row[A.offers] = avg('tenders') ?? 0; row[A.sme] = avg('t-sme') ?? -1; row[A.budget] = 0;
-  row[A.amount] = money(n['result-value-notice']) || money(n['total-value']) || Math.round(tv.reduce((a, b) => a + b, 0) * 100) / 100;
+  row[A.amount] = tope > 0 && total >= tope * 0.999 ? (sum < tope ? sum : 0) : total || sum;
   row[A.low] = low.length === 1 ? low[0] : 0; row[A.high] = high.length === 1 ? high[0] : 0; row[A.winners] = [];
   row[A.dur] = durMonths(n); row[A.start] = ''; row[A.ref] = clean(spa(n['internal-identifier-proc']), 60); row[A.link] = '';
   return { row, buyer: clean(spa(n['buyer-name']), 140), winners };
