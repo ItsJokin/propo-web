@@ -1,6 +1,6 @@
 # Base de conocimiento de PROPO — estado
 
-Generado: 2027-01-01T20:38:58.352Z
+Generado: 2027-01-02T06:53:53.982Z
 
 | Fase | Cifra |
 |---|---|
@@ -8,7 +8,7 @@ Generado: 2027-01-01T20:38:58.352Z
 | Expedientes adjudicados únicos | 69920 |
 | Lotes adjudicados | 109737 |
 | Documentos de evaluación detectados | 92622 (acta_adjudicacion: 39548 · acta_mesa: 32391 · informe_valoracion_libre: 13786 · informe_valoracion: 4623 · informe_anormalidad: 2274) |
-| Textos | ok: 13115 · formato: 10560 · scan: 631 · error: 350 · dup: 62 |
+| Textos | ok: 13115 · formato: 11479 · scan: 631 · error: 350 · dup: 62 |
 | Extracción con IA | ok: 292 · error: 161 · no_valoracion: 10 |
 | Lecciones publicadas | 946 en 37 sectores CPV |
 
